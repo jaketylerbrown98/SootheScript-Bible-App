@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Premium App</title>
+
+  <!-- PWA Manifest -->
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#635bff">
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin:0;
+      padding:0;
+      background: #f5f5f5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+    header {
+      width: 100%;
+      padding: 20px;
+      background: #635bff;
+      color: white;
+      text-align: center;
+    }
+    main {
+      flex: 1;
+      width: 90%;
+      max-width: 600px;
+      margin: 20px auto;
+      text-align: center;
+    }
+    .subscribe-btn {
+      background: #ff6f61;
+      color: white;
+      border: none;
+      padding: 16px 28px;
+      font-size: 18px;
+      border-radius: 8px;
+      cursor: pointer;
+      margin: 15px 0;
+    }
+    .subscribe-btn:hover { background: #e65b50; }
+
+    .ad-banner {
+      width: 100%;
+      margin: 20px 0;
+      min-height: 90px;
+      background: #ddd;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #555;
+      font-size: 18px;
+    }
+
+    .premium-content {
+      display: none;
+      margin-top: 20px;
+      padding: 20px;
+      background: #fff;
+      border-radius: 8px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <h1>My Premium App</h1>
+</header>
+
+<main>
+
+  <div id="banner" class="ad-banner">
+    <!-- Paste your AdSense / ad code here -->
+    Banner Ad Placeholder
+  </div>
+
+  <div id="subscribe-section">
+    <p>$5 / month premium subscription</p>
+    <button class="subscribe-btn" onclick="subscribe()">Subscribe Now</button>
+  </div>
+
+  <div id="premium-content" class="premium-content">
+    <h2>🎉 Premium Access Active!</h2>
+    <p>Welcome to all premium features of the app.</p>
+    <button class="subscribe-btn" onclick="cancelSubscription()">Cancel Subscription</button>
+  </div>
+
+</main>
+
+<script>
+  // ----------------------------
+  // Configuration
+  // ----------------------------
+  const stripePaymentLink = "https://buy.stripe.com/3cI3cxgJ51F27qh4mXe3e00"; // your Stripe link
+  const premiumKey = "premiumUser"; // localStorage key
+
+  // ----------------------------
+  // Check if user is premium
+  // ----------------------------
+  function checkPremium() {
+    const isPremium = localStorage.getItem(premiumKey) === "true";
+    const premiumContent = document.getElementById("premium-content");
+    const subscribeSection = document.getElementById("subscribe-section");
+
+    if(isPremium){
+      premiumContent.style.display = "block";
+      subscribeSection.style.display = "none";
+    } else {
+      premiumContent.style.display = "none";
+      subscribeSection.style.display = "block";
+    }
+  }
+
+  checkPremium();
+
+  // ----------------------------
+  // Subscribe button
+  // ----------------------------
+  function subscribe(){
+    // open Stripe payment in a new tab
+    window.open(stripePaymentLink, "_blank");
+
+    // For testing without payment, you can simulate success:
+    // localStorage.setItem(premiumKey,"true");
+    // checkPremium();
+  }
+
+  // ----------------------------
+  // Cancel subscription (frontend simulation)
+  // ----------------------------
+  function cancelSubscription(){
+    // In real app, this should open Stripe Billing Portal or use webhook
+    const confirmCancel = confirm("Are you sure you want to cancel your premium subscription?");
+    if(confirmCancel){
+      localStorage.removeItem(premiumKey);
+      checkPremium();
+      alert("Your premium access has been revoked.");
+    }
+  }
+
+  // ----------------------------
+  // On page load, check for premium
+  // ----------------------------
+  document.addEventListener("DOMContentLoaded", checkPremium);
+</script>
+
+</body>
+</html>
