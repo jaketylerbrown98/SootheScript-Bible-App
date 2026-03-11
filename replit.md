@@ -2,7 +2,7 @@
 
 ## Overview
 
-SootheScript is a full-stack web app that helps users find comfort in Scripture through emotion-based Bible verse browsing, AI-generated prayers, journaling, and streak tracking. Built with React + Vite frontend and Express backend in a pnpm monorepo.
+SootheScript is a full-stack, multi-platform app that helps users find comfort in Scripture through emotion-based Bible verse browsing, AI-generated prayers, journaling, and streak tracking. It has a React + Vite web app, an Expo mobile app, and an Express API server, all in a pnpm monorepo. Motto: "Soothe. Pray. Journal. Track."
 
 ## Stack
 
@@ -24,9 +24,15 @@ SootheScript is a full-stack web app that helps users find comfort in Scripture 
 ```text
 artifacts-monorepo/
 ├── artifacts/
-│   ├── api-server/         # Express API server (port 8080)
-│   └── soothe/             # React + Vite frontend (port 19292, previewPath /)
-│       └── public/images/  # Time-of-day hero images (sunrise, midday, moonlight)
+│   ├── api-server/              # Express API server (port 8080)
+│   ├── soothe/                  # React + Vite web frontend (port 19292, previewPath /)
+│   │   └── public/images/       # Time-of-day hero images (sunrise, midday, moonlight)
+│   └── soothescript-mobile/     # Expo React Native mobile app (previewPath /mobile/)
+│       ├── app/_layout.tsx      # Root layout with providers + fetch interceptor
+│       ├── app/(tabs)/          # 6 tab screens: index, soothe, prayer, journal, calendar, account
+│       ├── context/AppContext.tsx  # AsyncStorage preferences (translation, text size, notifications)
+│       ├── context/AuthContext.tsx # Auth state + expo-web-browser OIDC login
+│       └── constants/colors.ts  # Violet theme (#7c3aed) for light/dark mode
 ├── lib/
 │   ├── api-spec/           # OpenAPI spec + Orval codegen config
 │   ├── api-client-react/   # Generated React Query hooks
@@ -139,10 +145,21 @@ Three AI-generated images in `artifacts/soothe/public/images/`:
 - If granted, schedules a daily reminder at 9:00 AM via service worker (`public/sw.js`)
 - No backend or VAPID keys needed — uses browser Notification API
 
-### Premium Subscription ($5/month)
+### Premium Subscription ($5/month via Stripe)
 - Journal tab is locked behind Premium paywall for all users
-- PremiumModal shows feature list and Subscribe button
-- **To activate real payments**: Integrate Stripe by adding your Stripe publishable key to `.env` and implementing the Stripe Checkout session endpoint (`POST /api/subscription/checkout`). Currently shows a placeholder alert.
+- Stripe payment link: hardcoded in both web and mobile (with `client_reference_id=userId`)
+- Webhook at `/api/stripe/webhook` handles `checkout.session.completed`, `customer.subscription.deleted`
+- `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` set as Replit secrets
+- **Mobile**: `expo-linking` opens Stripe URL with `client_reference_id=userId`
+- **To activate**: Register `{deployed-domain}/api/stripe/webhook` in Stripe Dashboard
+
+### Mobile App (Expo)
+- previewPath: `/mobile/`
+- Auth: `expo-web-browser` opens `/api/login`, re-fetches `/api/auth/user` after close
+- TTS: `expo-speech` at rate 0.84 (device text-to-speech)
+- State: `AppContext` (AsyncStorage) + `AuthContext` (fetch-based)
+- Fetch: global fetch interceptor in `_layout.tsx` prepends `https://$EXPO_PUBLIC_DOMAIN` for relative URLs
+- Translations: KJV free; NIV/ESV/NKJV/NLT/AMP/MSG require Premium
 
 ## User Preferences
 

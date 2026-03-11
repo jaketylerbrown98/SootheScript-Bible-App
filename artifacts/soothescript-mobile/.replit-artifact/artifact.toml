@@ -1,0 +1,27 @@
+kind = "mobile"
+previewPath = "/mobile/"
+title = "SootheScript Mobile"
+version = "1.0.0"
+id = "artifacts/soothescript-mobile"
+router = "expo-domain"
+
+[[integratedSkills]]
+name = "expo"
+version = "1.0.0"
+
+[[services]]
+ensurePreviewReachable = "/status"
+localPort = 18953
+name = "expo"
+paths = ["/mobile/"]
+
+[services.development]
+run = "pnpm --filter @workspace/soothescript-mobile run dev"
+
+[services.env]
+PORT = "18953"
+BASE_PATH = "/mobile/"
+
+[services.production]
+build = ["pnpm", "--filter", "@workspace/soothescript-mobile", "run", "build"]
+run = ["pnpm", "--filter", "@workspace/soothescript-mobile", "run", "serve"]
