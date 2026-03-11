@@ -1,9 +1,11 @@
+import { useState, useEffect } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { AppProvider, useAppContext } from "@/context/AppContext";
 import { BottomTabs } from "@/components/BottomTabs";
 import { RatingPrompt } from "@/components/RatingPrompt";
 import { NotificationSetup } from "@/components/NotificationSetup";
+import { PaymentSuccessModal } from "@/components/PaymentSuccessModal";
 
 import { HomeTab } from "@/tabs/HomeTab";
 import { SootheTab } from "@/tabs/SootheTab";
@@ -36,7 +38,19 @@ function TabRenderer() {
 }
 
 function MainLayout() {
-  const { isDark } = useAppContext();
+  const { isDark, setActiveTab } = useAppContext();
+  const [showPaymentSuccess, setShowPaymentSuccess] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("payment_success") === "true") {
+      setShowPaymentSuccess(true);
+      setActiveTab("account");
+      const clean = new URL(window.location.href);
+      clean.searchParams.delete("payment_success");
+      window.history.replaceState({}, "", clean.toString());
+    }
+  }, []);
 
   return (
     <div className={`min-h-[100dvh] bg-background text-foreground font-sans selection:bg-primary/20 selection:text-primary relative flex flex-col overflow-x-hidden transition-colors duration-300 ${isDark ? "dark" : ""}`}>
@@ -47,6 +61,10 @@ function MainLayout() {
       <BottomTabs />
       <RatingPrompt />
       <NotificationSetup />
+      <PaymentSuccessModal
+        open={showPaymentSuccess}
+        onClose={() => setShowPaymentSuccess(false)}
+      />
     </div>
   );
 }
