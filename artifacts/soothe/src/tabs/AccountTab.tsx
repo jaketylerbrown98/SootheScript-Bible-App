@@ -96,13 +96,6 @@ export function AccountTab() {
   const [showPremium, setShowPremium] = useState(false);
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
 
-  const handleCancelSubscription = useCallback(() => {
-    localStorage.removeItem("premiumUser");
-    localStorage.removeItem("soothe_premium_start");
-    localStorage.removeItem("soothe_premium_just_subscribed");
-    window.location.reload();
-  }, []);
-
   const { data: premiumData } = useGetUserPremiumStatus({
     query: { enabled: isAuthenticated }
   });
@@ -110,17 +103,38 @@ export function AccountTab() {
     query: { enabled: isAuthenticated }
   });
 
-  const isPremium = localStorage.getItem("premiumUser") === "true" || premiumData?.isPremium === true;
-
   const nextBillingDate = (() => {
     const apiDate = premiumData?.subscriptionEndsAt;
     if (apiDate) return new Date(apiDate);
+    const expiresStr = localStorage.getItem("soothe_premium_expires");
+    if (expiresStr) return new Date(expiresStr);
     const start = localStorage.getItem("soothe_premium_start");
     if (!start) return null;
     const d = new Date(start);
     d.setMonth(d.getMonth() + 1);
     return d;
   })();
+
+  const isCancelled = localStorage.getItem("soothe_premium_cancelled") === "true";
+
+  const isPremium = (() => {
+    if (premiumData?.isPremium === true) return true;
+    if (localStorage.getItem("premiumUser") !== "true") return false;
+    if (!isCancelled) return true;
+    const exp = localStorage.getItem("soothe_premium_expires");
+    return exp ? new Date(exp) > new Date() : true;
+  })();
+
+  const handleCancelSubscription = useCallback(() => {
+    const expires = nextBillingDate ?? (() => {
+      const d = new Date();
+      d.setMonth(d.getMonth() + 1);
+      return d;
+    })();
+    localStorage.setItem("soothe_premium_cancelled", "true");
+    localStorage.setItem("soothe_premium_expires", expires.toISOString());
+    setShowCancelConfirm(false);
+  }, [nextBillingDate]);
 
   const themeOptions: { value: typeof theme; label: string; icon: React.ElementType }[] = [
     { value: "light", label: "Light", icon: Sun },
@@ -207,14 +221,36 @@ export function AccountTab() {
                     </div>
                     <div className="flex-1">
                       <p className="font-semibold text-foreground">SootheScript Premium</p>
-                      <p className="text-sm text-muted-foreground mt-0.5">$5 / month · Active</p>
+                      {isCancelled ? (
+                        <p className="text-sm text-orange-500 font-medium mt-0.5">Cancelled</p>
+                      ) : (
+                        <p className="text-sm text-muted-foreground mt-0.5">$5 / month · Active</p>
+                      )}
                       <p className="text-xs text-muted-foreground mt-1">
-                        {nextBillingDate
+                        {isCancelled && nextBillingDate
+                          ? `Access until ${nextBillingDate.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}`
+                          : nextBillingDate
                           ? `Next billing: ${nextBillingDate.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}`
                           : "Subscription active"}
                       </p>
                     </div>
                   </div>
+
+                  {/* Cancelled notice */}
+                  {isCancelled && (
+                    <div className="mt-3 p-3 rounded-xl bg-orange-50 dark:bg-orange-900/20 border border-orange-100 dark:border-orange-800/30">
+                      <p className="text-xs text-orange-700 dark:text-orange-400 leading-relaxed">
+                        Your subscription has been cancelled. You'll keep full access to all premium features until{" "}
+                        <span className="font-semibold">
+                          {nextBillingDate
+                            ? nextBillingDate.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })
+                            : "the end of your billing period"}
+                        </span>
+                        . No further charges will be made.
+                      </p>
+                    </div>
+                  )}
+
                   <div className="mt-4 grid grid-cols-2 gap-2">
                     {["Private Journal", "Ad-free", "Streak tracking", "Prayer TTS"].map((f) => (
                       <div key={f} className="flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -222,6 +258,7 @@ export function AccountTab() {
                       </div>
                     ))}
                   </div>
+
                   <div className="mt-4 flex items-center gap-3">
                     <button
                       onClick={() => window.open("https://buy.stripe.com/test_3cI3cxgJ51F27qh4mXe3e00", "_blank")}
@@ -229,17 +266,21 @@ export function AccountTab() {
                     >
                       Manage subscription
                     </button>
-                    <span className="text-muted-foreground/40 text-xs">·</span>
-                    <button
-                      onClick={() => setShowCancelConfirm(true)}
-                      className="text-xs text-destructive/70 underline underline-offset-2 hover:text-destructive transition-colors"
-                    >
-                      Cancel subscription
-                    </button>
+                    {!isCancelled && (
+                      <>
+                        <span className="text-muted-foreground/40 text-xs">·</span>
+                        <button
+                          onClick={() => setShowCancelConfirm(true)}
+                          className="text-xs text-destructive/70 underline underline-offset-2 hover:text-destructive transition-colors"
+                        >
+                          Cancel subscription
+                        </button>
+                      </>
+                    )}
                   </div>
 
                   {/* Inline cancel confirmation */}
-                  {showCancelConfirm && (
+                  {showCancelConfirm && !isCancelled && (
                     <motion.div
                       initial={{ opacity: 0, y: -6 }}
                       animate={{ opacity: 1, y: 0 }}
@@ -247,7 +288,13 @@ export function AccountTab() {
                     >
                       <p className="text-sm font-semibold text-destructive mb-1">Cancel your subscription?</p>
                       <p className="text-xs text-muted-foreground leading-relaxed mb-3">
-                        You'll lose access to Journal, ad-free experience, and all premium features at the end of your billing period.
+                        You'll keep full access until{" "}
+                        <span className="font-semibold text-foreground">
+                          {nextBillingDate
+                            ? nextBillingDate.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })
+                            : "the end of your billing period"}
+                        </span>
+                        . After that, premium features will no longer be available.
                       </p>
                       <div className="flex gap-2">
                         <button
