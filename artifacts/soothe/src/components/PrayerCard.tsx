@@ -1,147 +1,129 @@
-import { Heart, Volume2, Sparkles, RefreshCcw } from 'lucide-react';
-import { Card } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { useAuth } from '@workspace/replit-auth-web';
-import { useToast } from '@/hooks/use-toast';
-import { useAddFavorite, useDeleteFavorite } from '@workspace/api-client-react';
-import { motion } from 'framer-motion';
+import { Heart, Volume2, Loader2, Pause } from "lucide-react";
+import { useAuth } from "@workspace/replit-auth-web";
+import { useToast } from "@/hooks/use-toast";
+import { useAddFavorite, useListFavorites } from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { motion } from "framer-motion";
+import { useAudioPlayer } from "@/hooks/use-audio";
 
 interface PrayerCardProps {
   prayer: string;
-  emotion: string;
-  isFavorited?: boolean;
-  favoriteId?: number;
-  onAudioPlay: (text: string) => void;
-  isAudioPlaying: boolean;
-  isAudioLoading: boolean;
-  onFavoriteToggle?: () => void;
-  onRegenerate?: () => void;
-  isRegenerating?: boolean;
+  emotions: string[];
 }
 
-export function PrayerCard({
-  prayer,
-  emotion,
-  isFavorited = false,
-  favoriteId,
-  onAudioPlay,
-  isAudioPlaying,
-  isAudioLoading,
-  onFavoriteToggle,
-  onRegenerate,
-  isRegenerating = false
-}: PrayerCardProps) {
-  const { isAuthenticated, login } = useAuth();
+export function PrayerCard({ prayer, emotions }: PrayerCardProps) {
+  const { isAuthenticated } = useAuth();
   const { toast } = useToast();
-  
-  const addMutation = useAddFavorite();
-  const deleteMutation = useDeleteFavorite();
+  const queryClient = useQueryClient();
+  const { isPlaying, isGenerating, togglePlay } = useAudioPlayer();
 
-  const handleFavoriteClick = async () => {
+  const { data: favoritesData } = useListFavorites({
+    query: { enabled: isAuthenticated },
+  });
+  
+  const { mutate: addFavorite, isPending: isAdding } = useAddFavorite({
+    mutation: {
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ["/api/favorites"] });
+        toast({
+          title: "Prayer saved",
+          description: "This prayer has been added to your collection.",
+        });
+      },
+      onError: () => {
+        toast({
+          title: "Could not save",
+          description: "Please try again later.",
+          variant: "destructive",
+        });
+      }
+    }
+  });
+
+  const isSaved = favoritesData?.favorites.some(
+    (f) => f.content === prayer && f.type === "prayer"
+  );
+
+  const handleSave = () => {
     if (!isAuthenticated) {
       toast({
-        title: "Please sign in",
-        description: "You must be signed in to save favorites.",
-        action: <Button variant="outline" size="sm" onClick={login}>Sign In</Button>
+        title: "Sign in required",
+        description: "Please sign in to save prayers.",
       });
       return;
     }
+    if (isSaved) return;
 
-    try {
-      if (isFavorited && favoriteId) {
-        await deleteMutation.mutateAsync({ id: favoriteId });
-        toast({ description: "Removed from favorites." });
-      } else {
-        await addMutation.mutateAsync({
-          data: {
-            type: "prayer",
-            emotion,
-            content: prayer
-          }
-        });
-        toast({ description: "Prayer saved to favorites." });
+    addFavorite({
+      data: {
+        type: "prayer",
+        emotion: emotions.join(", "),
+        content: prayer,
       }
-      onFavoriteToggle?.();
-    } catch (error) {
-      toast({ 
-        variant: "destructive", 
-        description: "Failed to update favorites. Please try again." 
-      });
-    }
+    });
   };
 
-  const isPending = addMutation.isPending || deleteMutation.isPending;
-
   return (
-    <motion.div
+    <motion.div 
       initial={{ opacity: 0, scale: 0.95 }}
       animate={{ opacity: 1, scale: 1 }}
-      transition={{ duration: 0.5, ease: "easeOut" }}
+      className="glass-panel rounded-3xl p-8 relative overflow-hidden"
     >
-      <Card className="p-8 rounded-3xl bg-gradient-to-br from-primary/5 via-white to-accent/10 border border-primary/20 shadow-lg shadow-primary/5 overflow-hidden relative">
-        {/* Decorative background blur */}
-        <div className="absolute -top-24 -right-24 w-64 h-64 bg-primary/10 rounded-full blur-3xl pointer-events-none" />
-        
-        <div className="flex items-center gap-2 mb-6 relative z-10">
-          <Sparkles className="w-5 h-5 text-primary" />
-          <h3 className="font-display font-bold text-lg text-primary uppercase tracking-wider">A Prayer for {emotion}</h3>
+      <div className="absolute top-0 right-0 w-32 h-32 bg-primary/10 rounded-full blur-3xl -mr-10 -mt-10" />
+      <div className="absolute bottom-0 left-0 w-32 h-32 bg-accent/20 rounded-full blur-3xl -ml-10 -mb-10" />
+      
+      <div className="relative z-10">
+        <div className="flex flex-wrap gap-2 mb-6">
+          {emotions.map(e => (
+            <span key={e} className="inline-block px-3 py-1 bg-white/50 dark:bg-black/20 text-foreground text-xs font-medium rounded-full capitalize border border-border/50">
+              {e}
+            </span>
+          ))}
         </div>
         
-        <div className={`relative z-10 transition-opacity duration-300 ${isRegenerating ? 'opacity-50' : 'opacity-100'}`}>
-          <p className="text-lg md:text-xl leading-relaxed text-foreground font-serif whitespace-pre-wrap">
-            {prayer}
-          </p>
-        </div>
+        <p className="font-serif text-2xl md:text-3xl leading-relaxed text-foreground mb-8 whitespace-pre-wrap">
+          {prayer}
+        </p>
         
-        <div className="mt-8 flex items-center justify-between border-t border-primary/10 pt-6 relative z-10">
-          <div className="flex items-center gap-2">
-            {onRegenerate && (
-              <Button
-                variant="outline"
-                size="sm"
-                className="rounded-xl text-muted-foreground border-border hover:bg-primary/5 hover:text-primary transition-colors hover-elevate"
-                onClick={onRegenerate}
-                disabled={isRegenerating}
-              >
-                <RefreshCcw className={`w-4 h-4 mr-2 ${isRegenerating ? 'animate-spin' : ''}`} />
-                New Prayer
-              </Button>
+        <div className="flex items-center gap-3 pt-6 border-t border-border/50">
+          <button
+            onClick={() => togglePlay(prayer)}
+            disabled={isGenerating}
+            className="flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-primary/10 text-primary hover:bg-primary/20 font-medium transition-colors disabled:opacity-50"
+          >
+            {isGenerating ? (
+              <Loader2 className="w-5 h-5 animate-spin" />
+            ) : isPlaying ? (
+              <>
+                <Pause className="w-5 h-5" />
+                <span className="animate-pulse">Listening...</span>
+              </>
+            ) : (
+              <>
+                <Volume2 className="w-5 h-5" />
+                <span>Listen Aloud</span>
+              </>
             )}
-          </div>
+          </button>
           
-          <div className="flex gap-2">
-            <Button
-              variant="ghost"
-              size="icon"
-              className={`rounded-full h-11 w-11 transition-colors hover-elevate ${
-                isAudioPlaying ? 'bg-primary/15 text-primary' : 'bg-white/50 text-muted-foreground hover:text-primary hover:bg-white'
-              }`}
-              onClick={() => onAudioPlay(prayer)}
-              disabled={isAudioLoading || isRegenerating}
-            >
-              {isAudioLoading ? (
-                <div className="w-5 h-5 rounded-full border-2 border-primary border-t-transparent animate-spin" />
-              ) : (
-                <Volume2 className={`w-5 h-5 ${isAudioPlaying ? 'animate-pulse' : ''}`} />
-              )}
-            </Button>
-            
-            <Button
-              variant="ghost"
-              size="icon"
-              className={`rounded-full h-11 w-11 transition-all hover-elevate ${
-                isFavorited 
-                  ? 'text-destructive bg-destructive/10 hover:bg-destructive/20' 
-                  : 'bg-white/50 text-muted-foreground hover:text-destructive hover:bg-white'
-              }`}
-              onClick={handleFavoriteClick}
-              disabled={isPending || isRegenerating}
-            >
-              <Heart className={`w-5 h-5 ${isFavorited ? 'fill-current' : ''} ${isPending ? 'opacity-50' : ''}`} />
-            </Button>
-          </div>
+          <button
+            onClick={handleSave}
+            disabled={isAdding || isSaved}
+            className={`flex items-center justify-center p-3 rounded-xl transition-colors ${
+              isSaved 
+                ? "bg-destructive/10 text-destructive" 
+                : "bg-secondary text-secondary-foreground hover:bg-secondary/80"
+            }`}
+            title="Save Prayer"
+          >
+            {isAdding ? (
+              <Loader2 className="w-6 h-6 animate-spin" />
+            ) : (
+              <Heart className={`w-6 h-6 ${isSaved ? "fill-current" : ""}`} />
+            )}
+          </button>
         </div>
-      </Card>
+      </div>
     </motion.div>
   );
 }

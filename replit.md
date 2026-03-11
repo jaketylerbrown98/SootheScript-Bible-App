@@ -1,8 +1,8 @@
-# Soothe - Bible-Based Emotional Support App
+# SootheScript - Bible-Based Emotional Support App
 
 ## Overview
 
-Soothe is a full-stack web app that helps users find comfort in Scripture through emotion-based Bible verse browsing, AI-generated prayers, and text-to-speech audio. Built with React + Vite frontend and Express backend in a pnpm monorepo.
+SootheScript is a full-stack web app that helps users find comfort in Scripture through emotion-based Bible verse browsing, AI-generated prayers, journaling, and streak tracking. Built with React + Vite frontend and Express backend in a pnpm monorepo.
 
 ## Stack
 
@@ -15,8 +15,8 @@ Soothe is a full-stack web app that helps users find comfort in Scripture throug
 - **Validation**: Zod (`zod/v4`), `drizzle-zod`
 - **API codegen**: Orval (from OpenAPI spec)
 - **Build**: esbuild (CJS bundle)
-- **Frontend**: React + Vite + Tailwind CSS + Shadcn UI
-- **AI**: OpenAI via Replit AI Integrations (prayer generation + TTS)
+- **Frontend**: React + Vite + Tailwind CSS + Shadcn UI + Framer Motion + date-fns
+- **AI**: OpenAI via Replit AI Integrations (prayer generation + TTS) — model: `gpt-4o-mini`
 - **Auth**: Replit Auth (OIDC with PKCE)
 
 ## Structure
@@ -26,6 +26,7 @@ artifacts-monorepo/
 ├── artifacts/
 │   ├── api-server/         # Express API server (port 8080)
 │   └── soothe/             # React + Vite frontend (port 19292, previewPath /)
+│       └── public/images/  # Time-of-day hero images (sunrise, midday, moonlight)
 ├── lib/
 │   ├── api-spec/           # OpenAPI spec + Orval codegen config
 │   ├── api-client-react/   # Generated React Query hooks
@@ -41,31 +42,49 @@ artifacts-monorepo/
 └── package.json
 ```
 
-## Features
+## Navigation
 
-### Core Features
-- **Emotion Selector**: Beautiful pastel-gradient cards for 10 emotions (Joy, Anxiety, Anger, Sadness, Fear, Peace, Gratitude, Loneliness, Hope, Stress)
-- **Bible Verses**: 8 curated KJV verses per emotion
-- **AI Prayer Generation**: OpenAI-powered compassionate prayers via POST /api/prayer/generate
-- **Text-to-Speech**: Read verses/prayers aloud via POST /api/audio/speak (OpenAI TTS)
-- **Favorites**: Save/bookmark verses and prayers (requires auth)
-- **User Auth**: Replit Auth login/logout
-- **Premium Status**: UI for premium upgrade (placeholder, no Stripe yet)
-- **Ad Banners**: Shown to non-premium users as placeholder
+SootheScript uses bottom-tab navigation with 5 tabs:
+1. **Home** — Time-of-day hero image + greeting + verse of the day
+2. **Soothe** — Multi-emotion selector (up to 3) + KJV verse display with TTS
+3. **Prayer** — AI-generated personalized prayer + TTS read-aloud
+4. **Journal** — Daily reflection writing with prominent date display
+5. **Calendar** — Monthly login streak view + past journal entries by date
 
-### API Endpoints (all under /api)
-- `GET /healthz` - Health check
+## API Endpoints (all under /api)
+
+### Auth
 - `GET /auth/user` - Current auth user
-- `GET /login`, `GET /callback`, `GET /logout` - Auth flow
-- `GET /verses/:emotion` - Get KJV verses for emotion
-- `POST /prayer/generate` - AI prayer generation
-- `POST /audio/speak` - Text-to-speech (base64 audio)
-- `GET /favorites` - List user's favorites (auth required)
-- `POST /favorites` - Save a favorite (auth required)
-- `DELETE /favorites/:id` - Remove a favorite (auth required)
-- `GET /notifications/preferences` - Get notification prefs (auth required)
-- `PUT /notifications/preferences` - Update notification prefs (auth required)
-- `GET /user/premium` - Get user's premium status (auth required)
+- `GET /login`, `GET /callback`, `GET /logout` - Browser auth flow
+- `POST /mobile-auth/token-exchange`, `POST /mobile-auth/logout` - Mobile auth
+
+### Verses
+- `GET /verses/:emotion` - Get KJV verses for one emotion
+- `POST /verses/multi` - Get KJV verses for 1-3 emotions (returns 3 per emotion)
+
+### Prayer
+- `POST /prayer/generate` - AI prayer generation (accepts emotions array)
+
+### Audio
+- `POST /audio/speak` - Text-to-speech (base64 audio, nova voice)
+
+### Journal
+- `GET /journal` - List all user's journal entries
+- `POST /journal` - Create or update journal entry for a date (upsert)
+- `GET /journal/:date` - Get journal entry for specific date (YYYY-MM-DD)
+
+### Streaks
+- `GET /streak` - Get user's current streak data for the month
+- `POST /streak/checkin` - Record daily check-in (called on app open)
+
+### Favorites
+- `GET /favorites`, `POST /favorites`, `DELETE /favorites/:id`
+
+### Notifications
+- `GET /notifications/preferences`, `PUT /notifications/preferences`
+
+### User
+- `GET /user/premium`
 
 ## Database Schema
 
@@ -73,6 +92,9 @@ artifacts-monorepo/
 - `sessions` - Auth sessions (required by Replit Auth)
 - `favorites` - Saved verses and prayers per user
 - `notification_preferences` - Per-user notification settings
+- `journal_entries` - Daily journal entries (userId, date, content, mood)
+- `checkin_dates` - Individual daily check-in records per user
+- `user_streaks` - Aggregated streak stats per user (currentStreak, longestStreak, totalDays)
 
 ## Development
 
@@ -90,18 +112,20 @@ pnpm install --no-frozen-lockfile
 ## AI Integration
 
 Uses Replit AI Integrations for OpenAI access (no user API key required). Billed to Replit credits.
-- **Prayer generation**: `gpt-5-mini` via chat completions
+- **Prayer generation**: `gpt-4o-mini` via chat completions (NOT gpt-5-mini — that returned empty content)
 - **Text-to-speech**: OpenAI TTS API with `nova` voice
 
-## TypeScript & Composite Projects
+## Hero Images
 
-Every package extends `tsconfig.base.json` which sets `composite: true`. The root `tsconfig.json` lists all lib packages as project references.
-
-- **Always typecheck from the root**: `pnpm run typecheck`
-- **`emitDeclarationOnly`** — only `.d.ts` files during typecheck
+Three AI-generated images in `artifacts/soothe/public/images/`:
+- `sunrise.png` — Morning (5:00 AM – 12:00 PM): Golden sunrise over a peaceful meadow
+- `midday.png` — Midday (12:00 PM – 6:00 PM): Sunlight through trees, serene countryside
+- `moonlight.png` — Evening (6:00 PM – 5:00 AM): Full moon over calm lake, purple-violet sky
 
 ## User Preferences
 
 - Soft, spiritual, calming design aesthetic (pastel gradients, lavender/purple/warm neutrals)
 - Reverent but accessible biblical tone in prayers
-- KJV Bible translations
+- KJV Bible translations only
+- App name: SootheScript (not "Soothe")
+- Bottom-tab navigation (not top navbar)

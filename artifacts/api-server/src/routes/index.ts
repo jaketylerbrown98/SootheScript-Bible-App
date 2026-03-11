@@ -7,6 +7,8 @@ import audioRouter from "./audio";
 import favoritesRouter from "./favorites";
 import notificationsRouter from "./notifications";
 import userRouter from "./user";
+import journalRouter from "./journal";
+import streakRouter from "./streak";
 
 const router: IRouter = Router();
 
@@ -18,5 +20,7 @@ router.use(audioRouter);
 router.use(favoritesRouter);
 router.use(notificationsRouter);
 router.use(userRouter);
+router.use(journalRouter);
+router.use(streakRouter);
 
 export default router;

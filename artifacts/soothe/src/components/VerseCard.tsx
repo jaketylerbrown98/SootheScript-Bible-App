@@ -1,123 +1,125 @@
-import { Heart, Volume2, SquareSquare } from 'lucide-react';
-import { Card } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { useAuth } from '@workspace/replit-auth-web';
-import { useToast } from '@/hooks/use-toast';
-import { useAddFavorite, useDeleteFavorite, type Favorite, type BibleVerse } from '@workspace/api-client-react';
-import { motion } from 'framer-motion';
+import { Heart, Volume2, Loader2, Pause } from "lucide-react";
+import { useAuth } from "@workspace/replit-auth-web";
+import { useToast } from "@/hooks/use-toast";
+import { useAddFavorite, useListFavorites } from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { motion } from "framer-motion";
+import { useAudioPlayer } from "@/hooks/use-audio";
 
 interface VerseCardProps {
-  verse: BibleVerse;
-  emotion: string;
-  isFavorited?: boolean;
-  favoriteId?: number;
-  onAudioPlay: (text: string) => void;
-  isAudioPlaying: boolean;
-  isAudioLoading: boolean;
-  onFavoriteToggle?: () => void; // Used to invalidate cache parent-side
+  reference: string;
+  text: string;
+  emotion?: string | null;
 }
 
-export function VerseCard({ 
-  verse, 
-  emotion,
-  isFavorited = false, 
-  favoriteId,
-  onAudioPlay, 
-  isAudioPlaying, 
-  isAudioLoading,
-  onFavoriteToggle
-}: VerseCardProps) {
-  const { isAuthenticated, login } = useAuth();
+export function VerseCard({ reference, text, emotion }: VerseCardProps) {
+  const { isAuthenticated } = useAuth();
   const { toast } = useToast();
-  
-  const addMutation = useAddFavorite();
-  const deleteMutation = useDeleteFavorite();
+  const queryClient = useQueryClient();
+  const { isPlaying, isGenerating, togglePlay } = useAudioPlayer();
 
-  const handleFavoriteClick = async () => {
+  const { data: favoritesData } = useListFavorites({
+    query: { enabled: isAuthenticated },
+  });
+  
+  const { mutate: addFavorite, isPending: isAdding } = useAddFavorite({
+    mutation: {
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ["/api/favorites"] });
+        toast({
+          title: "Saved to favorites",
+          description: "This verse has been added to your collection.",
+        });
+      },
+      onError: () => {
+        toast({
+          title: "Could not save",
+          description: "Please try again later.",
+          variant: "destructive",
+        });
+      }
+    }
+  });
+
+  const isSaved = favoritesData?.favorites.some(
+    (f) => f.reference === reference && f.type === "verse"
+  );
+
+  const handleSave = () => {
     if (!isAuthenticated) {
       toast({
-        title: "Please sign in",
-        description: "You must be signed in to save favorites.",
-        action: <Button variant="outline" size="sm" onClick={login}>Sign In</Button>
+        title: "Sign in required",
+        description: "Please sign in to save favorites.",
       });
       return;
     }
+    if (isSaved) return;
 
-    try {
-      if (isFavorited && favoriteId) {
-        await deleteMutation.mutateAsync({ id: favoriteId });
-        toast({ description: "Removed from favorites." });
-      } else {
-        await addMutation.mutateAsync({
-          data: {
-            type: "verse",
-            emotion,
-            content: verse.text,
-            reference: verse.reference
-          }
-        });
-        toast({ description: "Saved to favorites." });
+    addFavorite({
+      data: {
+        type: "verse",
+        emotion: emotion || "general",
+        content: text,
+        reference: reference,
       }
-      onFavoriteToggle?.();
-    } catch (error) {
-      toast({ 
-        variant: "destructive", 
-        description: "Failed to update favorites. Please try again." 
-      });
-    }
+    });
   };
 
-  const isPending = addMutation.isPending || deleteMutation.isPending;
-
   return (
-    <motion.div
+    <motion.div 
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4 }}
+      className="glass-card rounded-2xl p-6 relative overflow-hidden group"
     >
-      <Card className="p-6 rounded-2xl bg-white border-border/50 shadow-sm hover:shadow-md transition-shadow duration-300 group">
-        <p className="text-lg leading-relaxed text-foreground font-serif">
-          "{verse.text}"
-        </p>
+      <div className="absolute top-0 left-0 w-1 h-full bg-primary/40 rounded-l-2xl" />
+      
+      {emotion && (
+        <span className="inline-block px-3 py-1 bg-secondary/50 text-secondary-foreground text-xs font-medium rounded-full mb-4 capitalize">
+          {emotion}
+        </span>
+      )}
+      
+      <p className="font-serif text-xl leading-relaxed text-foreground mb-4">
+        "{text}"
+      </p>
+      
+      <div className="flex items-center justify-between mt-6">
+        <span className="font-semibold text-primary text-sm tracking-wide uppercase">
+          {reference}
+        </span>
         
-        <div className="mt-6 flex items-center justify-between border-t border-border/50 pt-4">
-          <p className="text-sm font-bold text-primary tracking-wide">
-            {verse.reference}
-          </p>
+        <div className="flex items-center gap-1">
+          <button
+            onClick={() => togglePlay(text)}
+            disabled={isGenerating}
+            className="p-2.5 rounded-full hover:bg-secondary/50 text-muted-foreground hover:text-primary transition-colors disabled:opacity-50"
+            title="Listen to verse"
+          >
+            {isGenerating ? (
+              <Loader2 className="w-5 h-5 animate-spin" />
+            ) : isPlaying ? (
+              <Pause className="w-5 h-5 text-primary" />
+            ) : (
+              <Volume2 className="w-5 h-5" />
+            )}
+          </button>
           
-          <div className="flex gap-2">
-            <Button
-              variant="ghost"
-              size="icon"
-              className={`rounded-full h-10 w-10 transition-colors ${
-                isAudioPlaying ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:text-foreground hover:bg-muted'
-              }`}
-              onClick={() => onAudioPlay(verse.text)}
-              disabled={isAudioLoading}
-            >
-              {isAudioLoading ? (
-                <div className="w-4 h-4 rounded-full border-2 border-primary border-t-transparent animate-spin" />
-              ) : (
-                <Volume2 className={`w-5 h-5 ${isAudioPlaying ? 'animate-pulse' : ''}`} />
-              )}
-            </Button>
-            
-            <Button
-              variant="ghost"
-              size="icon"
-              className={`rounded-full h-10 w-10 transition-all ${
-                isFavorited 
-                  ? 'text-destructive bg-destructive/10 hover:bg-destructive/20' 
-                  : 'text-muted-foreground hover:text-destructive hover:bg-destructive/10'
-              }`}
-              onClick={handleFavoriteClick}
-              disabled={isPending}
-            >
-              <Heart className={`w-5 h-5 ${isFavorited ? 'fill-current' : ''} ${isPending ? 'opacity-50' : ''}`} />
-            </Button>
-          </div>
+          <button
+            onClick={handleSave}
+            disabled={isAdding || isSaved}
+            className={`p-2.5 rounded-full hover:bg-secondary/50 transition-colors ${
+              isSaved ? "text-destructive" : "text-muted-foreground hover:text-destructive"
+            }`}
+            title="Save to favorites"
+          >
+            {isAdding ? (
+              <Loader2 className="w-5 h-5 animate-spin" />
+            ) : (
+              <Heart className={`w-5 h-5 ${isSaved ? "fill-current" : ""}`} />
+            )}
+          </button>
         </div>
-      </Card>
+      </div>
     </motion.div>
   );
 }

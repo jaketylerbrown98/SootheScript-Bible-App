@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: Api
   version: 0.1.0
-  description: Soothe - Bible-based emotional support API
+  description: SootheScript - Bible-based emotional support API
 servers:
   - url: /api
     description: Base API path
@@ -21,6 +21,10 @@ tags:
     description: Push notification preferences
   - name: audio
     description: Text-to-speech audio
+  - name: journal
+    description: Daily journal entries
+  - name: streak
+    description: User login streaks
 paths:
   /healthz:
     get:
@@ -60,7 +64,6 @@ paths:
         - name: returnTo
           in: query
           required: false
-          description: Relative path to redirect to after login (must start with `/`). Defaults to `/`.
           schema:
             type: string
       responses:
@@ -90,7 +93,7 @@ paths:
             format: uri
       responses:
         '302':
-          description: Redirect to the `returnTo` path on success.
+          description: Redirect on success.
   /logout:
     get:
       tags: [Auth]
@@ -153,6 +156,31 @@ paths:
               schema:
                 $ref: '#/components/schemas/LogoutSuccess'
 
+  /verses/multi:
+    post:
+      operationId: getVersesByMultipleEmotions
+      tags: [verses]
+      summary: Get Bible verses for multiple emotions
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MultiEmotionVerseRequest"
+      responses:
+        "200":
+          description: List of Bible verses for the emotions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MultiEmotionVerseResponse"
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
   /verses/{emotion}:
     get:
       operationId: getVersesByEmotion
@@ -182,7 +210,7 @@ paths:
     post:
       operationId: generatePrayer
       tags: [prayer]
-      summary: Generate an AI prayer for an emotion with verses
+      summary: Generate an AI prayer for one or more emotions with verses
       requestBody:
         required: true
         content:
@@ -375,6 +403,125 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
 
+  /journal:
+    get:
+      operationId: listJournalEntries
+      tags: [journal]
+      summary: List all journal entries for the user
+      parameters:
+        - $ref: '#/components/parameters/AuthorizationSessionHeader'
+        - $ref: '#/components/parameters/SessionCookie'
+      responses:
+        "200":
+          description: List of journal entries
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JournalEntryListResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+    post:
+      operationId: upsertJournalEntry
+      tags: [journal]
+      summary: Create or update a journal entry for a date
+      parameters:
+        - $ref: '#/components/parameters/AuthorizationSessionHeader'
+        - $ref: '#/components/parameters/SessionCookie'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpsertJournalEntryRequest"
+      responses:
+        "200":
+          description: Journal entry saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JournalEntry"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /journal/{date}:
+    get:
+      operationId: getJournalEntryByDate
+      tags: [journal]
+      summary: Get journal entry for a specific date (YYYY-MM-DD)
+      parameters:
+        - $ref: '#/components/parameters/AuthorizationSessionHeader'
+        - $ref: '#/components/parameters/SessionCookie'
+        - name: date
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Journal entry for the date
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JournalEntryOrNull"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /streak:
+    get:
+      operationId: getUserStreak
+      tags: [streak]
+      summary: Get user's login/journal streak data
+      parameters:
+        - $ref: '#/components/parameters/AuthorizationSessionHeader'
+        - $ref: '#/components/parameters/SessionCookie'
+      responses:
+        "200":
+          description: Streak data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StreakData"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /streak/checkin:
+    post:
+      operationId: recordDailyCheckin
+      tags: [streak]
+      summary: Record user's daily check-in (called on app open)
+      parameters:
+        - $ref: '#/components/parameters/AuthorizationSessionHeader'
+        - $ref: '#/components/parameters/SessionCookie'
+      responses:
+        "200":
+          description: Check-in recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StreakData"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
 components:
   parameters:
     AuthorizationSessionHeader:
@@ -477,6 +624,8 @@ components:
           type: integer
         verse:
           type: integer
+        emotion:
+          type: [string, 'null']
 
     VerseListResponse:
       type: object
@@ -489,12 +638,39 @@ components:
           items:
             $ref: "#/components/schemas/BibleVerse"
 
+    MultiEmotionVerseRequest:
+      type: object
+      required: [emotions]
+      properties:
+        emotions:
+          type: array
+          items:
+            type: string
+          minItems: 1
+          maxItems: 3
+
+    MultiEmotionVerseResponse:
+      type: object
+      required: [emotions, verses]
+      properties:
+        emotions:
+          type: array
+          items:
+            type: string
+        verses:
+          type: array
+          items:
+            $ref: "#/components/schemas/BibleVerse"
+
     GeneratePrayerRequest:
       type: object
-      required: [emotion, verses]
+      required: [emotions]
       properties:
-        emotion:
-          type: string
+        emotions:
+          type: array
+          items:
+            type: string
+          minItems: 1
         verses:
           type: array
           items:
@@ -504,12 +680,14 @@ components:
 
     GeneratePrayerResponse:
       type: object
-      required: [prayer, emotion]
+      required: [prayer, emotions]
       properties:
         prayer:
           type: string
-        emotion:
-          type: string
+        emotions:
+          type: array
+          items:
+            type: string
 
     TextToSpeechRequest:
       type: object
@@ -584,7 +762,6 @@ components:
           type: boolean
         time:
           type: string
-          description: Time in HH:MM format (24-hour)
 
     UpdateNotificationPreferencesRequest:
       type: object
@@ -606,3 +783,73 @@ components:
         subscriptionEndsAt:
           type: [string, 'null']
           format: date-time
+
+    JournalEntry:
+      type: object
+      required: [id, userId, date, content, createdAt, updatedAt]
+      properties:
+        id:
+          type: integer
+        userId:
+          type: string
+        date:
+          type: string
+          description: Date in YYYY-MM-DD format
+        content:
+          type: string
+        mood:
+          type: [string, 'null']
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    JournalEntryOrNull:
+      type: object
+      required: [entry]
+      properties:
+        entry:
+          oneOf:
+            - $ref: '#/components/schemas/JournalEntry'
+            - type: 'null'
+
+    JournalEntryListResponse:
+      type: object
+      required: [entries]
+      properties:
+        entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/JournalEntry"
+
+    UpsertJournalEntryRequest:
+      type: object
+      required: [date, content]
+      properties:
+        date:
+          type: string
+          description: Date in YYYY-MM-DD format
+        content:
+          type: string
+        mood:
+          type: [string, 'null']
+
+    StreakData:
+      type: object
+      required: [currentStreak, longestStreak, totalDays, checkedInToday, checkinDates]
+      properties:
+        currentStreak:
+          type: integer
+        longestStreak:
+          type: integer
+        totalDays:
+          type: integer
+        checkedInToday:
+          type: boolean
+        checkinDates:
+          type: array
+          items:
+            type: string
+          description: Array of YYYY-MM-DD dates when user checked in this month

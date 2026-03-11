@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { GetVersesByEmotionParams } from "@workspace/api-zod";
+import { GetVersesByEmotionParams, GetVersesByMultipleEmotionsBody } from "@workspace/api-zod";
 
 const router: IRouter = Router();
 
@@ -105,6 +105,27 @@ const VERSES_BY_EMOTION: Record<string, Array<{ reference: string; text: string;
     { reference: "2 Corinthians 4:17", text: "For our light affliction, which is but for a moment, worketh for us a far more exceeding and eternal weight of glory.", book: "2 Corinthians", chapter: 4, verse: 17 },
   ],
 };
+
+router.post("/verses/multi", async (req, res): Promise<void> => {
+  const parsed = GetVersesByMultipleEmotionsBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+
+  const emotions = parsed.data.emotions.map((e) => e.toLowerCase());
+  const allVerses: Array<{ reference: string; text: string; book: string; chapter: number; verse: number; emotion: string | null }> = [];
+
+  for (const emotion of emotions) {
+    const verses = VERSES_BY_EMOTION[emotion] ?? [];
+    const shuffled = verses.sort(() => Math.random() - 0.5).slice(0, 3);
+    for (const v of shuffled) {
+      allVerses.push({ ...v, emotion });
+    }
+  }
+
+  res.json({ emotions, verses: allVerses });
+});
 
 router.get("/verses/:emotion", async (req, res): Promise<void> => {
   const params = GetVersesByEmotionParams.safeParse(req.params);

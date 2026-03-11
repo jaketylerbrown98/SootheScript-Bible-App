@@ -1,18 +1,19 @@
 packages:
-  "framer-motion": "For soft, serene page transitions and micro-interactions"
-  "date-fns": "For formatting dates in the favorites and settings pages"
-  "clsx": "Utility for constructing className strings conditionally"
-  "tailwind-merge": "Utility for merging tailwind classes without style conflicts"
+  "framer-motion": "For smooth tab transitions, emotional card selections, and list animations."
+  "date-fns": "For elegant date formatting in the Journal and Calendar tabs."
 
 images:
-  - path: "artifacts/soothe/public/images/hero-bg.png"
-    description: "A soft, serene, abstract pastel gradient mesh in colors of lavender, light peach, and pale blue, creating a feeling of calm and spiritual peace."
-    aspect_ratio: "16:9"
-  - path: "artifacts/soothe/public/images/dove-logo.png"
-    description: "A minimalist, elegant line-art illustration of a dove carrying an olive branch, styled with a soft lavender gradient."
-    aspect_ratio: "1:1"
+  - path: "artifacts/soothe/public/images/sunrise.png"
+    description: "A breathtaking, soft, ethereal sunrise over a misty landscape. Delicate pastel pinks, soft peaches, and warm lavenders fill the sky. The atmosphere is immensely calming, spiritual, and renewing. Clean composition, highly aesthetic, glowing light. No text."
+    aspect_ratio: "3:4"
+  - path: "artifacts/soothe/public/images/midday.png"
+    description: "A deeply peaceful midday scene showing soft, warm sunlight filtering gently through the canopy of an ancient, serene forest or quiet garden. Ethereal light rays, gentle greens, and warm golden tones. Calming, healing, spiritual atmosphere. No text."
+    aspect_ratio: "3:4"
+  - path: "artifacts/soothe/public/images/moonlight.png"
+    description: "A beautiful, soothing night scene with a softly glowing moon in a serene, deep pastel purple and warm navy blue sky. Gentle, sparse stars. The feeling is extremely peaceful, restful, and comforting. Spiritual and quiet atmosphere. No text."
+    aspect_ratio: "3:4"
 
 notes:
-  - Backend API provides React Query hooks in @workspace/api-client-react
-  - Auth is handled via Replit Auth @workspace/replit-auth-web
-  - Audio TTS returns base64 which must be converted to Blob URL for playback
+  - "Using internal state for the main 5 tabs as requested (no wouter nested routes for tabs)."
+  - "Using @workspace/replit-auth-web for authentication."
+  - "Relies on the newly defined OpenAPI endpoints for journal, streaks, and multi-emotion verses."

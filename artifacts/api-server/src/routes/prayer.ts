@@ -11,11 +11,12 @@ router.post("/prayer/generate", async (req, res): Promise<void> => {
     return;
   }
 
-  const { emotion, verses, userName } = parsed.data;
+  const { emotions, verses = [], userName } = parsed.data;
 
-  const versesList = verses
-    .map((v) => `${v.reference}: "${v.text}"`)
-    .join("\n");
+  const emotionsList = emotions.join(", ");
+  const versesList = verses.length > 0
+    ? verses.map((v) => `${v.reference}: "${v.text}"`).join("\n")
+    : "";
 
   const nameGreeting = userName ? `for ${userName}` : "for someone";
 
@@ -28,29 +29,38 @@ router.post("/prayer/generate", async (req, res): Promise<void> => {
 - Addressed directly to God/Heavenly Father
 Write only the prayer text, no introduction or explanation.`;
 
-  const userPrompt = `Write a compassionate prayer ${nameGreeting} who is feeling ${emotion}. 
+  const versePart = versesList
+    ? `\n\nThe prayer should weave in themes from these Bible verses:\n${versesList}`
+    : "";
 
-The prayer should weave in themes from these Bible verses:
-${versesList}
+  const userPrompt = `Write a compassionate prayer ${nameGreeting} who is feeling ${emotionsList}.${versePart}
 
 The prayer should:
-1. Acknowledge the feeling of ${emotion} with empathy
-2. Draw comfort from God's promises shown in the verses
-3. Ask for God's specific help with this emotion
+1. Acknowledge the feelings of ${emotionsList} with empathy
+2. Draw comfort and strength from God's promises
+3. Ask for God's specific help with these emotions
 4. End with hope and trust in God's goodness`;
 
-  const completion = await openai.chat.completions.create({
-    model: "gpt-5-mini",
-    messages: [
-      { role: "system", content: systemPrompt },
-      { role: "user", content: userPrompt },
-    ],
-    max_tokens: 400,
-  });
+  let completion;
+  try {
+    completion = await openai.chat.completions.create({
+      model: "gpt-4o-mini",
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userPrompt },
+      ],
+      max_completion_tokens: 400,
+    });
+  } catch (err) {
+    console.error("OpenAI prayer error:", err);
+    res.status(500).json({ error: "Failed to generate prayer" });
+    return;
+  }
 
   const prayer = completion.choices[0]?.message?.content?.trim() ?? "";
+  console.log("Prayer generated, length:", prayer.length);
 
-  res.json(GeneratePrayerResponse.parse({ prayer, emotion }));
+  res.json(GeneratePrayerResponse.parse({ prayer, emotions }));
 });
 
 export default router;

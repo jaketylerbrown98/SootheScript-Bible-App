@@ -1,79 +1,94 @@
-import { useState, useRef, useCallback, useEffect } from 'react';
-import { useTextToSpeech } from '@workspace/api-client-react';
-import { useToast } from '@/hooks/use-toast';
+import { useState, useRef, useCallback, useEffect } from "react";
+import { useTextToSpeech } from "@workspace/api-client-react";
+import { useToast } from "@/hooks/use-toast";
 
 export function useAudioPlayer() {
   const [isPlaying, setIsPlaying] = useState(false);
-  const [currentText, setCurrentText] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const { mutate: textToSpeech, isPending: isGenerating } = useTextToSpeech();
   const { toast } = useToast();
-  
-  const ttsMutation = useTextToSpeech();
 
-  // Cleanup on unmount
-  useEffect(() => {
-    return () => {
-      if (audioRef.current) {
-        audioRef.current.pause();
-        audioRef.current.src = "";
-      }
-    };
-  }, []);
-
-  const playText = useCallback(async (text: string) => {
-    // If clicking play on the currently playing text, pause it
-    if (isPlaying && currentText === text) {
-      audioRef.current?.pause();
-      setIsPlaying(false);
-      return;
-    }
-
-    // Stop any existing audio
+  const cleanup = useCallback(() => {
     if (audioRef.current) {
       audioRef.current.pause();
+      audioRef.current.src = "";
+      audioRef.current = null;
     }
+  }, []);
 
-    try {
-      setCurrentText(text);
-      setIsPlaying(true);
-      
-      const response = await ttsMutation.mutateAsync({ data: { text } });
-      
-      const binary = atob(response.audioBase64);
-      const array = new Uint8Array(binary.length);
-      for(let i = 0; i < binary.length; i++) {
-        array[i] = binary.charCodeAt(i);
-      }
-      
-      const blob = new Blob([array], { type: 'audio/mpeg' });
-      const url = URL.createObjectURL(blob);
-      
-      const audio = new Audio(url);
-      audioRef.current = audio;
-      
-      audio.onended = () => {
+  useEffect(() => {
+    return cleanup;
+  }, [cleanup]);
+
+  const togglePlay = useCallback(
+    (text: string) => {
+      if (isPlaying && audioRef.current) {
+        audioRef.current.pause();
         setIsPlaying(false);
-        setCurrentText(null);
-        URL.revokeObjectURL(url);
-      };
-      
-      await audio.play();
-    } catch (error) {
-      console.error("Audio playback failed", error);
-      setIsPlaying(false);
-      setCurrentText(null);
-      toast({
-        variant: "destructive",
-        title: "Audio unavailable",
-        description: "Could not generate speech. Please try again later."
-      });
-    }
-  }, [isPlaying, currentText, ttsMutation, toast]);
+        return;
+      }
+
+      if (audioRef.current && audioRef.current.src) {
+        audioRef.current.play();
+        setIsPlaying(true);
+        return;
+      }
+
+      textToSpeech(
+        { data: { text, voice: "nova" } },
+        {
+          onSuccess: (data) => {
+            try {
+              const binaryString = atob(data.audioBase64);
+              const bytes = new Uint8Array(binaryString.length);
+              for (let i = 0; i < binaryString.length; i++) {
+                bytes[i] = binaryString.charCodeAt(i);
+              }
+              const blob = new Blob([bytes], { type: "audio/mpeg" });
+              const url = URL.createObjectURL(blob);
+              
+              if (!audioRef.current) {
+                audioRef.current = new Audio(url);
+                audioRef.current.onended = () => setIsPlaying(false);
+                audioRef.current.onerror = () => {
+                  setIsPlaying(false);
+                  toast({
+                    title: "Audio playback failed",
+                    description: "There was an error playing the audio.",
+                    variant: "destructive",
+                  });
+                };
+              } else {
+                audioRef.current.src = url;
+              }
+              
+              audioRef.current.play();
+              setIsPlaying(true);
+            } catch (err) {
+              toast({
+                title: "Error",
+                description: "Failed to process audio data.",
+                variant: "destructive",
+              });
+            }
+          },
+          onError: () => {
+            toast({
+              title: "Generation failed",
+              description: "Could not generate audio for this text.",
+              variant: "destructive",
+            });
+          },
+        }
+      );
+    },
+    [isPlaying, textToSpeech, toast]
+  );
 
   return {
-    playText,
     isPlaying,
-    currentText,
-    isLoading: ttsMutation.isPending
+    isGenerating,
+    togglePlay,
+    stop: cleanup
   };
 }
