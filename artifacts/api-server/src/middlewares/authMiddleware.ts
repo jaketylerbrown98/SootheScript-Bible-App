@@ -29,11 +29,11 @@ declare global {
 async function refreshIfExpired(
   sid: string,
   session: SessionData,
-): Promise<SessionData | null> {
+): Promise<SessionData> {
   const now = Math.floor(Date.now() / 1000);
   if (!session.expires_at || now <= session.expires_at) return session;
 
-  if (!session.refresh_token) return null;
+  if (!session.refresh_token) return session;
 
   try {
     const config = await getOidcConfig();
@@ -49,7 +49,10 @@ async function refreshIfExpired(
     await updateSession(sid, session);
     return session;
   } catch {
-    return null;
+    // Token refresh failed — keep the existing session alive.
+    // The user's DB session is still valid for up to 7 days;
+    // only the OIDC access token expired, which should not force a logout.
+    return session;
   }
 }
 
@@ -76,11 +79,6 @@ export async function authMiddleware(
   }
 
   const refreshed = await refreshIfExpired(sid, session);
-  if (!refreshed) {
-    await clearSession(res, sid);
-    next();
-    return;
-  }
 
   req.user = refreshed.user;
   next();
