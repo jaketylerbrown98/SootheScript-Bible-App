@@ -90,6 +90,7 @@ export function AccountTab() {
   const {
     theme, setTheme, textSize, setTextSize,
     notificationsEnabled, setNotificationsEnabled,
+    reminderTime, setReminderTime,
     readingReminders, setReadingReminders,
   } = useAppContext();
   const [showPremium, setShowPremium] = useState(false);
@@ -279,7 +280,7 @@ export function AccountTab() {
                 icon={Bell}
                 iconColor="bg-purple-500"
                 label="Daily Reminders"
-                sublabel="9:00 AM — Open your heart to Scripture"
+                sublabel="Open your heart to Scripture each day"
                 right={
                   <Toggle
                     enabled={notificationsEnabled}
@@ -287,6 +288,33 @@ export function AccountTab() {
                   />
                 }
               />
+              {notificationsEnabled && (
+                <>
+                  <Divider />
+                  <div className="flex items-center gap-3 px-4 py-3.5">
+                    <div className="w-9 h-9 rounded-xl bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center flex-shrink-0">
+                      <Bell className="w-[18px] h-[18px] text-purple-500" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium text-foreground">Reminder Time</p>
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        You'll be reminded at {(() => {
+                          const [h, m] = reminderTime.split(":").map(Number);
+                          const period = h >= 12 ? "PM" : "AM";
+                          const displayH = h % 12 === 0 ? 12 : h % 12;
+                          return `${displayH}:${String(m).padStart(2, "0")} ${period}`;
+                        })()}
+                      </p>
+                    </div>
+                    <input
+                      type="time"
+                      value={reminderTime}
+                      onChange={(e) => setReminderTime(e.target.value)}
+                      className="rounded-xl border border-border bg-muted/50 px-3 py-1.5 text-sm font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 cursor-pointer"
+                    />
+                  </div>
+                </>
+              )}
               <Divider />
               <SettingsRow
                 icon={BookOpen}

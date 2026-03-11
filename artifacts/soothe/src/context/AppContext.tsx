@@ -17,6 +17,8 @@ interface AppContextType {
   setTextSize: (s: TextSize) => void;
   notificationsEnabled: boolean;
   setNotificationsEnabled: (v: boolean) => void;
+  reminderTime: string;
+  setReminderTime: (t: string) => void;
   readingReminders: boolean;
   setReadingReminders: (v: boolean) => void;
 }
@@ -40,6 +42,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   });
   const [notificationsEnabled, setNotificationsEnabledState] = useState(() => {
     return localStorage.getItem("soothe_notifications") !== "false";
+  });
+  const [reminderTime, setReminderTimeState] = useState(() => {
+    return localStorage.getItem("soothe_reminder_time") ?? "09:00";
   });
   const [readingReminders, setReadingRemindersState] = useState(() => {
     return localStorage.getItem("soothe_reading_reminders") !== "false";
@@ -87,6 +92,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     localStorage.setItem("soothe_notifications", String(v));
   };
 
+  const setReminderTime = (t: string) => {
+    setReminderTimeState(t);
+    localStorage.setItem("soothe_reminder_time", t);
+  };
+
   const setReadingReminders = (v: boolean) => {
     setReadingRemindersState(v);
     localStorage.setItem("soothe_reading_reminders", String(v));
@@ -117,6 +127,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setTextSize,
         notificationsEnabled,
         setNotificationsEnabled,
+        reminderTime,
+        setReminderTime,
         readingReminders,
         setReadingReminders,
       }}
