@@ -190,11 +190,16 @@ export function HomeTab() {
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/40 to-black/20" />
 
         <div className="absolute top-0 left-0 w-full p-6 flex justify-between items-center z-10">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center border border-white/40">
-              <span className="text-white font-serif text-lg leading-none">+</span>
+          <div className="flex flex-col">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center border border-white/40">
+                <span className="text-white font-serif text-lg leading-none">+</span>
+              </div>
+              <span className="text-white font-bold tracking-tight text-xl">SootheScript</span>
             </div>
-            <span className="text-white font-bold tracking-tight text-xl">SootheScript</span>
+            <p className="text-white/60 text-[10px] tracking-[0.18em] uppercase ml-10 mt-0.5 font-medium">
+              Soothe · Pray · Journal · Track
+            </p>
           </div>
           {!isAuthenticated && (
             <button
