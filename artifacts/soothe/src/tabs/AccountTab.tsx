@@ -1,0 +1,349 @@
+import { useState } from "react";
+import { useAuth } from "@workspace/replit-auth-web";
+import { useAppContext } from "@/context/AppContext";
+import { useGetUserPremiumStatus, useGetUserStreak } from "@workspace/api-client-react";
+import { PremiumModal } from "@/components/PremiumModal";
+import { motion } from "framer-motion";
+import {
+  Sun,
+  Moon,
+  Monitor,
+  Bell,
+  BookOpen,
+  Type,
+  Crown,
+  LogOut,
+  ChevronRight,
+  Shield,
+  Star,
+  Flame,
+  User,
+  Check,
+} from "lucide-react";
+
+function Toggle({ enabled, onToggle }: { enabled: boolean; onToggle: () => void }) {
+  return (
+    <button
+      onClick={onToggle}
+      className={`relative inline-flex h-7 w-12 items-center rounded-full transition-colors focus:outline-none ${
+        enabled ? "bg-primary" : "bg-gray-200 dark:bg-gray-700"
+      }`}
+    >
+      <motion.span
+        animate={{ x: enabled ? 22 : 2 }}
+        transition={{ type: "spring", stiffness: 500, damping: 30 }}
+        className="inline-block h-5 w-5 rounded-full bg-white shadow-sm"
+      />
+    </button>
+  );
+}
+
+function SettingsRow({
+  icon: Icon,
+  iconColor,
+  label,
+  sublabel,
+  right,
+  onClick,
+}: {
+  icon: React.ElementType;
+  iconColor: string;
+  label: string;
+  sublabel?: string;
+  right?: React.ReactNode;
+  onClick?: () => void;
+}) {
+  return (
+    <div
+      onClick={onClick}
+      role={onClick ? "button" : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      onKeyDown={onClick ? (e) => e.key === "Enter" && onClick() : undefined}
+      className={`w-full flex items-center gap-3 px-4 py-3.5 transition-colors ${onClick ? "hover:bg-muted/50 active:bg-muted cursor-pointer" : ""}`}
+    >
+      <div className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 ${iconColor}`}>
+        <Icon className="w-[18px] h-[18px] text-white" />
+      </div>
+      <div className="flex-1 text-left min-w-0">
+        <p className="text-sm font-medium text-foreground">{label}</p>
+        {sublabel && <p className="text-xs text-muted-foreground mt-0.5">{sublabel}</p>}
+      </div>
+      {right ?? (onClick && <ChevronRight className="w-4 h-4 text-muted-foreground flex-shrink-0" />)}
+    </div>
+  );
+}
+
+function SectionCard({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  return (
+    <div className={`bg-card rounded-2xl border border-border overflow-hidden shadow-sm ${className}`}>
+      {children}
+    </div>
+  );
+}
+
+function Divider() {
+  return <div className="mx-4 h-px bg-border" />;
+}
+
+export function AccountTab() {
+  const { user, isAuthenticated, login, logout } = useAuth();
+  const {
+    theme, setTheme, textSize, setTextSize,
+    notificationsEnabled, setNotificationsEnabled,
+    readingReminders, setReadingReminders,
+  } = useAppContext();
+  const [showPremium, setShowPremium] = useState(false);
+
+  const { data: premiumData } = useGetUserPremiumStatus({
+    query: { enabled: isAuthenticated }
+  });
+  const { data: streakData } = useGetUserStreak({
+    query: { enabled: isAuthenticated }
+  });
+
+  const isPremium = premiumData?.isPremium ?? false;
+
+  const themeOptions: { value: typeof theme; label: string; icon: React.ElementType }[] = [
+    { value: "light", label: "Light", icon: Sun },
+    { value: "dark",  label: "Dark",  icon: Moon },
+    { value: "system", label: "Auto", icon: Monitor },
+  ];
+
+  return (
+    <>
+      <PremiumModal open={showPremium} onClose={() => setShowPremium(false)} />
+
+      <div className="min-h-screen pb-28 pt-10 animate-in fade-in duration-500">
+        <div className="max-w-md mx-auto px-4 space-y-5">
+
+          {/* ── Profile ── */}
+          <SectionCard>
+            {isAuthenticated ? (
+              <div className="flex items-center gap-4 p-5">
+                {user?.profileImageUrl ? (
+                  <img
+                    src={user.profileImageUrl}
+                    alt="Profile"
+                    className="w-16 h-16 rounded-2xl object-cover flex-shrink-0 shadow-sm"
+                  />
+                ) : (
+                  <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center flex-shrink-0">
+                    <User className="w-8 h-8 text-primary/60" />
+                  </div>
+                )}
+                <div className="flex-1 min-w-0">
+                  <p className="font-semibold text-foreground text-lg truncate">
+                    {user?.firstName && user?.lastName
+                      ? `${user.firstName} ${user.lastName}`
+                      : user?.firstName ?? "Friend"}
+                  </p>
+                  {user?.email && (
+                    <p className="text-sm text-muted-foreground truncate mt-0.5">{user.email}</p>
+                  )}
+                  <div className="flex items-center gap-3 mt-2">
+                    {isPremium ? (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400 text-xs font-semibold rounded-full">
+                        <Crown className="w-3 h-3" /> Premium
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-muted text-muted-foreground text-xs font-medium rounded-full">
+                        Free plan
+                      </span>
+                    )}
+                    {streakData && (
+                      <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                        <Flame className="w-3.5 h-3.5 text-orange-500" />
+                        {streakData.currentStreak} day streak
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="p-5 text-center">
+                <div className="w-16 h-16 rounded-2xl bg-muted flex items-center justify-center mx-auto mb-3">
+                  <User className="w-8 h-8 text-muted-foreground" />
+                </div>
+                <p className="font-semibold text-foreground mb-1">Sign in to your account</p>
+                <p className="text-sm text-muted-foreground mb-4">Access your journal, streak, and personalized settings.</p>
+                <button
+                  onClick={login}
+                  className="px-6 py-2.5 rounded-xl bg-primary text-white font-semibold text-sm shadow-sm shadow-primary/20 hover:bg-primary/90 transition-colors"
+                >
+                  Sign In
+                </button>
+              </div>
+            )}
+          </SectionCard>
+
+          {/* ── Subscription ── */}
+          <div>
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-widest px-1 mb-2">Subscription</p>
+            <SectionCard>
+              {isPremium ? (
+                <div className="p-5">
+                  <div className="flex items-start gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-yellow-100 dark:bg-yellow-900/30 flex items-center justify-center flex-shrink-0">
+                      <Crown className="w-5 h-5 text-yellow-600 dark:text-yellow-400" />
+                    </div>
+                    <div className="flex-1">
+                      <p className="font-semibold text-foreground">SootheScript Premium</p>
+                      <p className="text-sm text-muted-foreground mt-0.5">$5 / month · Active</p>
+                      {premiumData?.subscriptionEndsAt && (
+                        <p className="text-xs text-muted-foreground mt-1">
+                          Renews {new Date(premiumData.subscriptionEndsAt).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  <div className="mt-4 grid grid-cols-2 gap-2">
+                    {["Private Journal", "Ad-free", "Streak tracking", "Prayer TTS"].map((f) => (
+                      <div key={f} className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                        <Check className="w-3.5 h-3.5 text-green-500 flex-shrink-0" /> {f}
+                      </div>
+                    ))}
+                  </div>
+                  <button className="mt-4 text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground transition-colors">
+                    Manage subscription
+                  </button>
+                </div>
+              ) : (
+                <button
+                  onClick={() => setShowPremium(true)}
+                  className="w-full flex items-center gap-3 p-4 hover:bg-muted/40 transition-colors"
+                >
+                  <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-yellow-400 to-orange-400 flex items-center justify-center flex-shrink-0">
+                    <Star className="w-[18px] h-[18px] text-white" />
+                  </div>
+                  <div className="flex-1 text-left">
+                    <p className="text-sm font-semibold text-foreground">Upgrade to Premium</p>
+                    <p className="text-xs text-muted-foreground">Journal, ad-free & more · $5/month</p>
+                  </div>
+                  <ChevronRight className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+                </button>
+              )}
+            </SectionCard>
+          </div>
+
+          {/* ── Appearance ── */}
+          <div>
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-widest px-1 mb-2">Appearance</p>
+            <SectionCard>
+              <div className="p-4 space-y-3">
+                <p className="text-sm font-medium text-foreground px-1">Theme</p>
+                <div className="grid grid-cols-3 gap-2">
+                  {themeOptions.map(({ value, label, icon: Icon }) => (
+                    <button
+                      key={value}
+                      onClick={() => setTheme(value)}
+                      className={`flex flex-col items-center gap-2 py-3 rounded-xl border-2 transition-all ${
+                        theme === value
+                          ? "border-primary bg-primary/8 text-primary"
+                          : "border-border bg-muted/30 text-muted-foreground hover:border-primary/30"
+                      }`}
+                    >
+                      <Icon className="w-5 h-5" />
+                      <span className="text-xs font-semibold">{label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <Divider />
+              <div className="p-4 space-y-2">
+                <p className="text-sm font-medium text-foreground px-1">Text Size</p>
+                <div className="flex gap-2">
+                  {(["normal", "large"] as const).map((s) => (
+                    <button
+                      key={s}
+                      onClick={() => setTextSize(s)}
+                      className={`flex-1 py-2.5 rounded-xl border-2 text-sm font-semibold transition-all capitalize ${
+                        textSize === s
+                          ? "border-primary bg-primary/8 text-primary"
+                          : "border-border bg-muted/30 text-muted-foreground hover:border-primary/30"
+                      }`}
+                      style={{ fontSize: s === "large" ? "15px" : "13px" }}
+                    >
+                      {s === "normal" ? "Normal" : "Large Aa"}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </SectionCard>
+          </div>
+
+          {/* ── Notifications ── */}
+          <div>
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-widest px-1 mb-2">Notifications</p>
+            <SectionCard>
+              <SettingsRow
+                icon={Bell}
+                iconColor="bg-purple-500"
+                label="Daily Reminders"
+                sublabel="9:00 AM — Open your heart to Scripture"
+                right={
+                  <Toggle
+                    enabled={notificationsEnabled}
+                    onToggle={() => setNotificationsEnabled(!notificationsEnabled)}
+                  />
+                }
+              />
+              <Divider />
+              <SettingsRow
+                icon={BookOpen}
+                iconColor="bg-blue-500"
+                label="Reading Reminders"
+                sublabel="Evening nudge to journal your day"
+                right={
+                  <Toggle
+                    enabled={readingReminders}
+                    onToggle={() => setReadingReminders(!readingReminders)}
+                  />
+                }
+              />
+            </SectionCard>
+          </div>
+
+          {/* ── About ── */}
+          <div>
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-widest px-1 mb-2">About</p>
+            <SectionCard>
+              <SettingsRow
+                icon={Shield}
+                iconColor="bg-green-500"
+                label="Privacy Policy"
+                onClick={() => window.open("https://example.com/privacy", "_blank")}
+              />
+              <Divider />
+              <SettingsRow
+                icon={Type}
+                iconColor="bg-orange-500"
+                label="Terms of Service"
+                onClick={() => window.open("https://example.com/terms", "_blank")}
+              />
+              <Divider />
+              <div className="px-4 py-3 flex items-center justify-between">
+                <span className="text-sm text-muted-foreground">Version</span>
+                <span className="text-sm font-medium text-foreground">1.0.0</span>
+              </div>
+            </SectionCard>
+          </div>
+
+          {/* ── Sign Out ── */}
+          {isAuthenticated && (
+            <SectionCard>
+              <button
+                onClick={logout}
+                className="w-full flex items-center justify-center gap-2 py-4 text-destructive font-semibold hover:bg-destructive/5 transition-colors"
+              >
+                <LogOut className="w-4 h-4" />
+                Sign Out
+              </button>
+            </SectionCard>
+          )}
+
+          <div className="h-2" />
+        </div>
+      </div>
+    </>
+  );
+}

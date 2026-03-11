@@ -1,6 +1,8 @@
-import React, { createContext, useContext, useState, ReactNode } from "react";
+import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
 
-type Tab = "home" | "soothe" | "prayer" | "journal" | "calendar";
+type Tab = "home" | "soothe" | "prayer" | "journal" | "calendar" | "account";
+type Theme = "light" | "dark" | "system";
+type TextSize = "normal" | "large";
 
 interface AppContextType {
   activeTab: Tab;
@@ -8,22 +10,92 @@ interface AppContextType {
   selectedEmotions: string[];
   toggleEmotion: (emotion: string) => void;
   clearEmotions: () => void;
+  theme: Theme;
+  setTheme: (t: Theme) => void;
+  isDark: boolean;
+  textSize: TextSize;
+  setTextSize: (s: TextSize) => void;
+  notificationsEnabled: boolean;
+  setNotificationsEnabled: (v: boolean) => void;
+  readingReminders: boolean;
+  setReadingReminders: (v: boolean) => void;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
+
+function getSystemDark() {
+  return window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false;
+}
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [activeTab, setActiveTab] = useState<Tab>("home");
   const [selectedEmotions, setSelectedEmotions] = useState<string[]>([]);
 
+  const [theme, setThemeState] = useState<Theme>(() => {
+    return (localStorage.getItem("soothe_theme") as Theme) ?? "light";
+  });
+  const [systemDark, setSystemDark] = useState(getSystemDark);
+  const [textSize, setTextSizeState] = useState<TextSize>(() => {
+    return (localStorage.getItem("soothe_text_size") as TextSize) ?? "normal";
+  });
+  const [notificationsEnabled, setNotificationsEnabledState] = useState(() => {
+    return localStorage.getItem("soothe_notifications") !== "false";
+  });
+  const [readingReminders, setReadingRemindersState] = useState(() => {
+    return localStorage.getItem("soothe_reading_reminders") !== "false";
+  });
+
+  const isDark = theme === "dark" || (theme === "system" && systemDark);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const handler = (e: MediaQueryListEvent) => setSystemDark(e.matches);
+    mq.addEventListener("change", handler);
+    return () => mq.removeEventListener("change", handler);
+  }, []);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (isDark) {
+      root.classList.add("dark");
+    } else {
+      root.classList.remove("dark");
+    }
+  }, [isDark]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (textSize === "large") {
+      root.style.fontSize = "18px";
+    } else {
+      root.style.fontSize = "";
+    }
+  }, [textSize]);
+
+  const setTheme = (t: Theme) => {
+    setThemeState(t);
+    localStorage.setItem("soothe_theme", t);
+  };
+
+  const setTextSize = (s: TextSize) => {
+    setTextSizeState(s);
+    localStorage.setItem("soothe_text_size", s);
+  };
+
+  const setNotificationsEnabled = (v: boolean) => {
+    setNotificationsEnabledState(v);
+    localStorage.setItem("soothe_notifications", String(v));
+  };
+
+  const setReadingReminders = (v: boolean) => {
+    setReadingRemindersState(v);
+    localStorage.setItem("soothe_reading_reminders", String(v));
+  };
+
   const toggleEmotion = (emotion: string) => {
     setSelectedEmotions((prev) => {
-      if (prev.includes(emotion)) {
-        return prev.filter((e) => e !== emotion);
-      }
-      if (prev.length >= 3) {
-        return [...prev.slice(1), emotion]; // Remove oldest, add new
-      }
+      if (prev.includes(emotion)) return prev.filter((e) => e !== emotion);
+      if (prev.length >= 3) return [...prev.slice(1), emotion];
       return [...prev, emotion];
     });
   };
@@ -38,6 +110,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
         selectedEmotions,
         toggleEmotion,
         clearEmotions,
+        theme,
+        setTheme,
+        isDark,
+        textSize,
+        setTextSize,
+        notificationsEnabled,
+        setNotificationsEnabled,
+        readingReminders,
+        setReadingReminders,
       }}
     >
       {children}

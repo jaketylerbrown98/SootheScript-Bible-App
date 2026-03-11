@@ -10,6 +10,7 @@ import { SootheTab } from "@/tabs/SootheTab";
 import { PrayerTab } from "@/tabs/PrayerTab";
 import { JournalTab } from "@/tabs/JournalTab";
 import { CalendarTab } from "@/tabs/CalendarTab";
+import { AccountTab } from "@/tabs/AccountTab";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -24,22 +25,25 @@ function TabRenderer() {
   const { activeTab } = useAppContext();
 
   switch (activeTab) {
-    case "home": return <HomeTab />;
-    case "soothe": return <SootheTab />;
-    case "prayer": return <PrayerTab />;
-    case "journal": return <JournalTab />;
+    case "home":     return <HomeTab />;
+    case "soothe":   return <SootheTab />;
+    case "prayer":   return <PrayerTab />;
+    case "journal":  return <JournalTab />;
     case "calendar": return <CalendarTab />;
-    default: return <HomeTab />;
+    case "account":  return <AccountTab />;
+    default:         return <HomeTab />;
   }
 }
 
 function MainLayout() {
+  const { isDark } = useAppContext();
+
   return (
-    <div className="min-h-[100dvh] bg-white text-foreground font-sans selection:bg-primary/20 selection:text-primary relative flex flex-col overflow-x-hidden">
+    <div className={`min-h-[100dvh] bg-background text-foreground font-sans selection:bg-primary/20 selection:text-primary relative flex flex-col overflow-x-hidden transition-colors duration-300 ${isDark ? "dark" : ""}`}>
       <main className="flex-1 w-full relative z-0">
         <TabRenderer />
       </main>
-      
+
       <BottomTabs />
       <RatingPrompt />
       <NotificationSetup />
