@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { AppProvider, useAppContext } from "@/context/AppContext";
@@ -6,6 +6,7 @@ import { BottomTabs } from "@/components/BottomTabs";
 import { RatingPrompt } from "@/components/RatingPrompt";
 import { NotificationSetup } from "@/components/NotificationSetup";
 import { PaymentSuccessModal } from "@/components/PaymentSuccessModal";
+import { SplashScreen } from "@/components/SplashScreen";
 
 import { HomeTab } from "@/tabs/HomeTab";
 import { SootheTab } from "@/tabs/SootheTab";
@@ -86,8 +87,12 @@ function MainLayout() {
 }
 
 function App() {
+  const [splashDone, setSplashDone] = useState(false);
+  const handleSplashDone = useCallback(() => setSplashDone(true), []);
+
   return (
     <QueryClientProvider client={queryClient}>
+      {!splashDone && <SplashScreen onDone={handleSplashDone} />}
       <AppProvider>
         <MainLayout />
       </AppProvider>
