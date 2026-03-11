@@ -102,7 +102,7 @@ export function AccountTab() {
     query: { enabled: isAuthenticated }
   });
 
-  const isPremium = premiumData?.isPremium ?? false;
+  const isPremium = premiumData?.isPremium ?? localStorage.getItem("premiumUser") === "true";
 
   const themeOptions: { value: typeof theme; label: string; icon: React.ElementType }[] = [
     { value: "light", label: "Light", icon: Sun },

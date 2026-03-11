@@ -42,15 +42,31 @@ function MainLayout() {
   const [showPaymentSuccess, setShowPaymentSuccess] = useState(false);
 
   useEffect(() => {
+    // Detect redirect back from Stripe success page via URL param
     const params = new URLSearchParams(window.location.search);
     if (params.get("payment_success") === "true") {
-      setShowPaymentSuccess(true);
-      setActiveTab("account");
+      localStorage.setItem("premiumUser", "true");
+      triggerSuccessModal();
       const clean = new URL(window.location.href);
       clean.searchParams.delete("payment_success");
       window.history.replaceState({}, "", clean.toString());
+      return;
+    }
+
+    // Detect redirect back from Stripe success page via localStorage flag
+    // (set by the Stripe success page before redirecting here)
+    const justSubscribed = localStorage.getItem("premiumUser") === "true"
+      && sessionStorage.getItem("soothe_premium_welcomed") !== "true";
+    if (justSubscribed) {
+      triggerSuccessModal();
     }
   }, []);
+
+  function triggerSuccessModal() {
+    sessionStorage.setItem("soothe_premium_welcomed", "true");
+    setShowPaymentSuccess(true);
+    setActiveTab("account");
+  }
 
   return (
     <div className={`min-h-[100dvh] bg-background text-foreground font-sans selection:bg-primary/20 selection:text-primary relative flex flex-col overflow-x-hidden transition-colors duration-300 ${isDark ? "dark" : ""}`}>

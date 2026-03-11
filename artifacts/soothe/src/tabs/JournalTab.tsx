@@ -13,7 +13,7 @@ export function JournalTab() {
   const { setActiveTab } = useAppContext();
   const [showPremium, setShowPremium] = useState(false);
   
-  const isPremium = (user as { isPremium?: boolean } | null)?.isPremium ?? false;
+  const isPremium = (user as { isPremium?: boolean } | null)?.isPremium ?? localStorage.getItem("premiumUser") === "true";
   
   const today = new Date();
   const dateString = format(today, "yyyy-MM-dd");
