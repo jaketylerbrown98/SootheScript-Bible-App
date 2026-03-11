@@ -27,7 +27,7 @@ export function AdBanner({ className = "" }: AdBannerProps) {
         <ins
           className="adsbygoogle"
           style={{ display: "block", minHeight: "50px" }}
-          data-ad-client="ca-pub-XXXXXXXXXXXXXXXXX"
+          data-ad-client="ca-pub-4287459814406283"
           data-ad-slot="XXXXXXXXXX"
           data-ad-format="horizontal"
           data-full-width-responsive="true"
