@@ -42,7 +42,7 @@ function MainLayout() {
   const [showPaymentSuccess, setShowPaymentSuccess] = useState(false);
 
   useEffect(() => {
-    // Detect redirect back from Stripe success page via URL param
+    // Path 1: redirected back via ?payment_success=true URL param
     const params = new URLSearchParams(window.location.search);
     if (params.get("payment_success") === "true") {
       localStorage.setItem("premiumUser", "true");
@@ -53,17 +53,14 @@ function MainLayout() {
       return;
     }
 
-    // Detect redirect back from Stripe success page via localStorage flag
-    // (set by the Stripe success page before redirecting here)
-    const justSubscribed = localStorage.getItem("premiumUser") === "true"
-      && sessionStorage.getItem("soothe_premium_welcomed") !== "true";
-    if (justSubscribed) {
+    // Path 2: redirected back from /payment-success.html which set a one-time flag
+    if (localStorage.getItem("soothe_premium_just_subscribed") === "true") {
+      localStorage.removeItem("soothe_premium_just_subscribed");
       triggerSuccessModal();
     }
   }, []);
 
   function triggerSuccessModal() {
-    sessionStorage.setItem("soothe_premium_welcomed", "true");
     setShowPaymentSuccess(true);
     setActiveTab("account");
   }
