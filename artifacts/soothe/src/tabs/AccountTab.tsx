@@ -282,7 +282,7 @@ export function AccountTab() {
 
                   <div className="mt-4 flex items-center gap-3">
                     <button
-                      onClick={() => window.open("https://buy.stripe.com/test_3cI3cxgJ51F27qh4mXe3e00", "_blank")}
+                      onClick={() => window.open("https://buy.stripe.com/7sY9AV2SferO6md2ePe3e02", "_blank")}
                       className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground transition-colors"
                     >
                       Manage subscription
