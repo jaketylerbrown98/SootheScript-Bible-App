@@ -122,6 +122,28 @@ Three AI-generated images in `artifacts/soothe/public/images/`:
 - `midday.png` — Midday (12:00 PM – 6:00 PM): Sunlight through trees, serene countryside
 - `moonlight.png` — Evening (6:00 PM – 5:00 AM): Full moon over calm lake, purple-violet sky
 
+## Monetization & Engagement Setup
+
+### Google AdSense (Banner Ads)
+1. Sign up at https://adsense.google.com and get approved for your deployed site
+2. In `artifacts/soothe/index.html` → replace `ca-pub-XXXXXXXXXXXXXXXXX` with your Publisher ID
+3. In `artifacts/soothe/src/components/AdBanner.tsx` → replace `data-ad-client` and `data-ad-slot` with your values
+4. Ads show after verses on the Soothe tab — tasteful, unobtrusive
+
+### App Store Rating Prompt
+- Custom iOS-native-style dialog shows automatically 8 seconds after app opens (once per day, never again after rated)
+- Update the App Store URL in `artifacts/soothe/src/components/RatingPrompt.tsx` (line with `apps.apple.com`)
+
+### Daily Push Notifications
+- Browser asks for notification permission after 5 seconds if signed in (once only)
+- If granted, schedules a daily reminder at 9:00 AM via service worker (`public/sw.js`)
+- No backend or VAPID keys needed — uses browser Notification API
+
+### Premium Subscription ($5/month)
+- Journal tab is locked behind Premium paywall for all users
+- PremiumModal shows feature list and Subscribe button
+- **To activate real payments**: Integrate Stripe by adding your Stripe publishable key to `.env` and implementing the Stripe Checkout session endpoint (`POST /api/subscription/checkout`). Currently shows a placeholder alert.
+
 ## User Preferences
 
 - Soft, spiritual, calming design aesthetic (pastel gradients, lavender/purple/warm neutrals)

@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useAppContext } from "@/context/AppContext";
 import { useGetVersesByMultipleEmotions } from "@workspace/api-client-react";
 import { VerseCard } from "@/components/VerseCard";
+import { AdBanner } from "@/components/AdBanner";
 import { Loader2, ArrowRight } from "lucide-react";
 
 const EMOTIONS = [
@@ -111,7 +112,8 @@ export function SootheTab() {
                 ))}
               </div>
 
-              <div className="pt-8 pb-4">
+              <div className="pt-8 pb-4 space-y-4">
+                <AdBanner className="py-2" />
                 <button
                   onClick={() => setActiveTab("prayer")}
                   className="w-full flex items-center justify-center gap-2 py-4 rounded-2xl bg-secondary text-secondary-foreground font-semibold text-lg shadow-sm hover:bg-secondary/80 transition-all hover-elevate"

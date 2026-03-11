@@ -1,0 +1,88 @@
+import { motion, AnimatePresence } from "framer-motion";
+import { X, Sparkles, BookHeart, ShieldCheck, Star } from "lucide-react";
+
+interface PremiumModalProps {
+  open: boolean;
+  onClose: () => void;
+}
+
+export function PremiumModal({ open, onClose }: PremiumModalProps) {
+  const handleSubscribe = () => {
+    alert("Stripe payment coming soon! Set up your Stripe account and add your publishable key to enable payments.");
+  };
+
+  return (
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-sm"
+          onClick={onClose}
+        >
+          <motion.div
+            initial={{ y: 80, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: 80, opacity: 0 }}
+            transition={{ type: "spring", stiffness: 350, damping: 30 }}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl"
+          >
+            <div className="relative">
+              <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-br from-primary/20 via-primary/10 to-accent/20" />
+              
+              <button
+                onClick={onClose}
+                className="absolute top-4 right-4 z-10 w-8 h-8 bg-white/80 rounded-full flex items-center justify-center text-muted-foreground hover:bg-white transition-colors shadow-sm"
+              >
+                <X className="w-4 h-4" />
+              </button>
+
+              <div className="relative z-10 pt-8 pb-4 px-6 text-center">
+                <div className="w-16 h-16 bg-white rounded-2xl shadow-lg flex items-center justify-center mx-auto mb-3">
+                  <Sparkles className="w-8 h-8 text-primary" />
+                </div>
+                <h2 className="text-2xl font-serif font-semibold text-foreground mb-1">SootheScript Premium</h2>
+                <p className="text-sm text-muted-foreground">Deepen your spiritual journey</p>
+              </div>
+            </div>
+
+            <div className="px-6 pb-2 space-y-3">
+              {[
+                { icon: BookHeart, text: "Private daily Journal — write your heart", color: "text-primary" },
+                { icon: ShieldCheck, text: "Ad-free, peaceful experience", color: "text-green-600" },
+                { icon: Star, text: "Support the SootheScript mission", color: "text-yellow-500" },
+              ].map(({ icon: Icon, text, color }) => (
+                <div key={text} className="flex items-center gap-3 p-3 rounded-2xl bg-muted/40">
+                  <div className={`w-8 h-8 rounded-xl bg-white flex items-center justify-center shadow-sm flex-shrink-0`}>
+                    <Icon className={`w-4 h-4 ${color}`} />
+                  </div>
+                  <span className="text-sm text-foreground">{text}</span>
+                </div>
+              ))}
+            </div>
+
+            <div className="px-6 pt-4 pb-8">
+              <button
+                onClick={handleSubscribe}
+                className="w-full py-4 rounded-2xl bg-primary text-white font-bold text-lg shadow-lg shadow-primary/25 hover:bg-primary/90 active:scale-[0.98] transition-all"
+              >
+                Subscribe — $5 / month
+              </button>
+              <p className="text-center text-xs text-muted-foreground mt-3">
+                Cancel anytime · Secure payment via Stripe
+              </p>
+              <button
+                onClick={onClose}
+                className="w-full mt-2 py-2.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
+              >
+                Maybe later
+              </button>
+            </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}

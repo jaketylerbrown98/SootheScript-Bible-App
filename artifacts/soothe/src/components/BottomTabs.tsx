@@ -14,8 +14,8 @@ export function BottomTabs() {
   ] as const;
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-50 px-4 pb-safe-offset-4 pt-2 bg-white/80 dark:bg-black/60 backdrop-blur-2xl border-t border-border shadow-[0_-4px_24px_rgba(0,0,0,0.02)]">
-      <div className="max-w-md mx-auto flex justify-between items-center pb-2">
+    <div className="fixed bottom-0 left-0 right-0 z-50 bg-white border-t border-purple-100 shadow-[0_-2px_20px_rgba(120,90,200,0.08)]">
+      <div className="max-w-md mx-auto flex justify-between items-center px-2 pt-2 pb-safe-offset-3 pb-3">
         {tabs.map((tab) => {
           const isActive = activeTab === tab.id;
           const Icon = tab.icon;
@@ -24,25 +24,27 @@ export function BottomTabs() {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className="relative flex flex-col items-center justify-center w-16 h-14 rounded-2xl transition-colors outline-none tap-highlight-transparent"
+              className="relative flex flex-col items-center justify-center w-16 h-14 rounded-2xl transition-all outline-none"
             >
               {isActive && (
                 <motion.div
                   layoutId="activeTabIndicator"
-                  className="absolute inset-0 bg-primary/10 rounded-xl"
+                  className="absolute inset-0 bg-primary/12 rounded-xl"
                   initial={false}
                   transition={{ type: "spring", stiffness: 400, damping: 30 }}
                 />
               )}
               
-              <div className="relative z-10 flex flex-col items-center gap-1.5">
+              <div className="relative z-10 flex flex-col items-center gap-1">
                 <Icon 
-                  className={`w-6 h-6 transition-all duration-300 ${
-                    isActive ? "text-primary stroke-[2.5px] scale-110" : "text-muted-foreground stroke-[1.5px]"
+                  className={`w-6 h-6 transition-all duration-200 ${
+                    isActive 
+                      ? "text-primary stroke-[2.5px] scale-110" 
+                      : "text-purple-400 stroke-[1.8px]"
                   }`} 
                 />
-                <span className={`text-[10px] font-medium transition-all duration-300 ${
-                  isActive ? "text-primary" : "text-muted-foreground"
+                <span className={`text-[10px] font-semibold transition-all duration-200 ${
+                  isActive ? "text-primary" : "text-purple-400"
                 }`}>
                   {tab.label}
                 </span>

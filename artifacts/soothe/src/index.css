@@ -48,78 +48,78 @@
   --app-font-serif: 'Crimson Pro', serif;
   --radius: 1.25rem;
   
-  /* Soft Spiritual Theme - Warm glowing atmosphere */
-  --background: 35 30% 98%;      /* Very soft warm off-white/ivory */
-  --foreground: 260 30% 20%;     /* Deep soothing purple-slate */
+  /* Pure white spiritual theme */
+  --background: 0 0% 100%;           /* Pure white */
+  --foreground: 260 30% 20%;         /* Deep soothing purple-slate */
   
-  --card: 0 0% 100%;             /* Pure White */
+  --card: 0 0% 100%;                 /* Pure White */
   --card-foreground: 260 30% 20%;
-  --card-border: 260 20% 93%;
+  --card-border: 255 20% 92%;
   
   --popover: 0 0% 100%;
   --popover-foreground: 260 30% 20%;
-  --popover-border: 260 20% 93%;
+  --popover-border: 255 20% 92%;
   
-  --primary: 255 35% 65%;        /* Soft, warm Lavender */
+  --primary: 255 35% 62%;            /* Warm lavender-purple */
   --primary-foreground: 0 0% 100%;
   
-  --secondary: 35 40% 90%;       /* Soft Peach/Cream */
-  --secondary-foreground: 25 50% 30%;
+  --secondary: 255 25% 95%;          /* Whisper lavender */
+  --secondary-foreground: 255 30% 35%;
   
-  --muted: 260 20% 96%;          /* Very light purple-gray wash */
-  --muted-foreground: 260 15% 55%;
+  --muted: 255 15% 96%;              /* Very light purple-white wash */
+  --muted-foreground: 255 15% 50%;   /* Clearly visible medium purple-grey */
   
-  --accent: 210 50% 85%;         /* Soft Light Blue/Periwinkle */
+  --accent: 210 50% 88%;             /* Soft periwinkle */
   --accent-foreground: 210 50% 30%;
   
-  --destructive: 350 60% 70%;    /* Soft Rose */
+  --destructive: 350 60% 70%;
   --destructive-foreground: 0 0% 100%;
   
-  --border: 260 20% 90%;
-  --input: 260 20% 92%;
-  --ring: 255 35% 65%;
+  --border: 255 20% 90%;
+  --input: 255 20% 93%;
+  --ring: 255 35% 62%;
 
-  --shadow-2xs: 0px 2px 0px 0px hsl(255 35% 65% / 0.00);
-  --shadow-xs: 0px 2px 0px 0px hsl(255 35% 65% / 0.00);
-  --shadow-sm: 0px 2px 0px 0px hsl(255 35% 65% / 0.00), 0px 1px 2px -1px hsl(255 35% 65% / 0.04);
-  --shadow: 0px 2px 0px 0px hsl(255 35% 65% / 0.00), 0px 2px 8px -2px hsl(255 35% 65% / 0.08);
-  --shadow-md: 0px 2px 0px 0px hsl(255 35% 65% / 0.00), 0px 8px 16px -4px hsl(255 35% 65% / 0.08);
-  --shadow-lg: 0px 2px 0px 0px hsl(255 35% 65% / 0.00), 0px 16px 24px -6px hsl(255 35% 65% / 0.1);
-  --shadow-xl: 0px 2px 0px 0px hsl(255 35% 65% / 0.00), 0px 24px 40px -8px hsl(255 35% 65% / 0.12);
+  --shadow-2xs: 0px 1px 2px 0px hsl(255 35% 62% / 0.04);
+  --shadow-xs: 0px 2px 4px 0px hsl(255 35% 62% / 0.06);
+  --shadow-sm: 0px 2px 8px -2px hsl(255 35% 62% / 0.08);
+  --shadow: 0px 4px 12px -2px hsl(255 35% 62% / 0.10);
+  --shadow-md: 0px 8px 20px -4px hsl(255 35% 62% / 0.12);
+  --shadow-lg: 0px 16px 32px -6px hsl(255 35% 62% / 0.14);
+  --shadow-xl: 0px 24px 48px -8px hsl(255 35% 62% / 0.16);
 
   --elevate-1: rgba(0,0,0, .02);
-  --elevate-2: rgba(0,0,0, .05);
+  --elevate-2: rgba(0,0,0, .04);
 }
 
 .dark {
   --background: 260 30% 10%;
   --foreground: 35 20% 95%;
   
-  --card: 260 25% 15%;
+  --card: 260 25% 14%;
   --card-foreground: 35 20% 95%;
-  --card-border: 260 20% 25%;
+  --card-border: 260 20% 22%;
   
-  --popover: 260 25% 15%;
+  --popover: 260 25% 14%;
   --popover-foreground: 35 20% 95%;
-  --popover-border: 260 20% 25%;
+  --popover-border: 260 20% 22%;
   
   --primary: 255 40% 70%;
   --primary-foreground: 260 30% 15%;
   
-  --secondary: 260 20% 25%;
+  --secondary: 260 20% 22%;
   --secondary-foreground: 35 20% 95%;
   
-  --muted: 260 20% 20%;
-  --muted-foreground: 260 15% 70%;
+  --muted: 260 20% 18%;
+  --muted-foreground: 260 15% 68%;
   
-  --accent: 210 40% 30%;
+  --accent: 210 40% 28%;
   --accent-foreground: 210 40% 90%;
   
   --destructive: 350 60% 60%;
   --destructive-foreground: 0 0% 100%;
   
-  --border: 260 20% 25%;
-  --input: 260 20% 25%;
+  --border: 260 20% 22%;
+  --input: 260 20% 22%;
   --ring: 255 40% 70%;
 
   --elevate-1: rgba(255,255,255, .04);
@@ -170,11 +170,11 @@
   }
   
   .glass-panel {
-    @apply bg-white/70 dark:bg-black/50 backdrop-blur-xl border border-white/40 dark:border-white/10 shadow-lg;
+    @apply bg-white/80 backdrop-blur-xl border border-white/60 shadow-lg;
   }
   
   .glass-card {
-    @apply bg-white/80 dark:bg-white/5 backdrop-blur-md border border-white/50 dark:border-white/10 shadow-md;
+    @apply bg-white/90 backdrop-blur-md border border-white/70 shadow-md;
   }
   
   .text-glow {
