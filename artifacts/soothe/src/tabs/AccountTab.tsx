@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import { useAuth } from "@workspace/replit-auth-web";
 import { useAppContext } from "@/context/AppContext";
 import { useGetUserPremiumStatus, useGetUserStreak } from "@workspace/api-client-react";
@@ -94,6 +94,14 @@ export function AccountTab() {
     readingReminders, setReadingReminders,
   } = useAppContext();
   const [showPremium, setShowPremium] = useState(false);
+  const [showCancelConfirm, setShowCancelConfirm] = useState(false);
+
+  const handleCancelSubscription = useCallback(() => {
+    localStorage.removeItem("premiumUser");
+    localStorage.removeItem("soothe_premium_start");
+    localStorage.removeItem("soothe_premium_just_subscribed");
+    window.location.reload();
+  }, []);
 
   const { data: premiumData } = useGetUserPremiumStatus({
     query: { enabled: isAuthenticated }
@@ -214,12 +222,49 @@ export function AccountTab() {
                       </div>
                     ))}
                   </div>
-                  <button
-                    onClick={() => window.open("https://buy.stripe.com/test_3cI3cxgJ51F27qh4mXe3e00", "_blank")}
-                    className="mt-4 text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground transition-colors"
-                  >
-                    Manage subscription
-                  </button>
+                  <div className="mt-4 flex items-center gap-3">
+                    <button
+                      onClick={() => window.open("https://buy.stripe.com/test_3cI3cxgJ51F27qh4mXe3e00", "_blank")}
+                      className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground transition-colors"
+                    >
+                      Manage subscription
+                    </button>
+                    <span className="text-muted-foreground/40 text-xs">·</span>
+                    <button
+                      onClick={() => setShowCancelConfirm(true)}
+                      className="text-xs text-destructive/70 underline underline-offset-2 hover:text-destructive transition-colors"
+                    >
+                      Cancel subscription
+                    </button>
+                  </div>
+
+                  {/* Inline cancel confirmation */}
+                  {showCancelConfirm && (
+                    <motion.div
+                      initial={{ opacity: 0, y: -6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className="mt-4 p-4 rounded-2xl bg-destructive/8 border border-destructive/20"
+                    >
+                      <p className="text-sm font-semibold text-destructive mb-1">Cancel your subscription?</p>
+                      <p className="text-xs text-muted-foreground leading-relaxed mb-3">
+                        You'll lose access to Journal, ad-free experience, and all premium features at the end of your billing period.
+                      </p>
+                      <div className="flex gap-2">
+                        <button
+                          onClick={handleCancelSubscription}
+                          className="flex-1 py-2 rounded-xl bg-destructive text-white text-xs font-semibold hover:bg-destructive/90 transition-colors"
+                        >
+                          Yes, cancel
+                        </button>
+                        <button
+                          onClick={() => setShowCancelConfirm(false)}
+                          className="flex-1 py-2 rounded-xl bg-muted text-foreground text-xs font-semibold hover:bg-muted/70 transition-colors"
+                        >
+                          Keep Premium
+                        </button>
+                      </div>
+                    </motion.div>
+                  )}
                 </div>
               ) : (
                 <button
