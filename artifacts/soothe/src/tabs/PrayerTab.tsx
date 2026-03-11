@@ -2,10 +2,13 @@ import { useAppContext } from "@/context/AppContext";
 import { useGeneratePrayer } from "@workspace/api-client-react";
 import { PrayerCard } from "@/components/PrayerCard";
 import { Loader2, Sparkles, X } from "lucide-react";
+import { AdBanner } from "@/components/AdBanner";
+import { useIsPremium } from "@/hooks/use-premium";
 
 export function PrayerTab() {
   const { selectedEmotions, toggleEmotion, setActiveTab, bibleTranslation } = useAppContext();
   const { mutate: generatePrayer, data, isPending, reset } = useGeneratePrayer();
+  const isPremium = useIsPremium();
 
   const handleGenerate = () => {
     if (selectedEmotions.length === 0) return;
@@ -74,12 +77,16 @@ export function PrayerTab() {
               </>
             )}
           </button>
+
+          {!isPremium && <AdBanner className="pt-2" />}
         </div>
       ) : (
         <div className="space-y-6">
           <PrayerCard prayer={data.prayer} emotions={data.emotions} />
+
+          {!isPremium && <AdBanner className="py-2" />}
           
-          <div className="pt-4 text-center">
+          <div className="pt-2 text-center">
             <button 
               onClick={() => reset()}
               className="text-muted-foreground font-medium text-sm hover:text-primary transition-colors underline underline-offset-4"

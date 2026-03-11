@@ -6,14 +6,16 @@ import { useToast } from "@/hooks/use-toast";
 import { Loader2, BookOpen, Lock, Sparkles } from "lucide-react";
 import { useAppContext } from "@/context/AppContext";
 import { PremiumModal } from "@/components/PremiumModal";
+import { AdBanner } from "@/components/AdBanner";
+import { useIsPremium } from "@/hooks/use-premium";
 
 export function JournalTab() {
-  const { isAuthenticated, login, user } = useAuth();
+  const { isAuthenticated, login } = useAuth();
   const { toast } = useToast();
   const { setActiveTab } = useAppContext();
   const [showPremium, setShowPremium] = useState(false);
   
-  const isPremium = (user as { isPremium?: boolean } | null)?.isPremium ?? localStorage.getItem("premiumUser") === "true";
+  const isPremium = useIsPremium();
   
   const today = new Date();
   const dateString = format(today, "yyyy-MM-dd");
@@ -153,7 +155,7 @@ export function JournalTab() {
         </button>
 
         {allEntries && allEntries.entries.length > 0 && (
-          <div className="pt-4 pb-4 text-center">
+          <div className="pt-4 pb-2 text-center">
             <p className="text-sm text-muted-foreground mb-3">
               You have {allEntries.entries.length} past entries.
             </p>
@@ -165,6 +167,8 @@ export function JournalTab() {
             </button>
           </div>
         )}
+
+        {!isPremium && <AdBanner className="py-2" />}
       </div>
     </div>
   );

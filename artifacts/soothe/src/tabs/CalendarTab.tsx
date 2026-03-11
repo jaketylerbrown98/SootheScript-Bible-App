@@ -4,9 +4,12 @@ import { useAuth } from "@workspace/replit-auth-web";
 import { useGetUserStreak, useListJournalEntries, useGetJournalEntryByDate } from "@workspace/api-client-react";
 import { ChevronLeft, ChevronRight, Flame, Trophy, Calendar as CalendarIcon, Loader2, X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { AdBanner } from "@/components/AdBanner";
+import { useIsPremium } from "@/hooks/use-premium";
 
 export function CalendarTab() {
   const { isAuthenticated, login } = useAuth();
+  const isPremium = useIsPremium();
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
 
@@ -171,6 +174,8 @@ export function CalendarTab() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {!isPremium && <AdBanner className="py-2 px-4" />}
     </div>
   );
 }

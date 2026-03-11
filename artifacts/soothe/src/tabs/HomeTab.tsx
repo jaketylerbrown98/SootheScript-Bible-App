@@ -3,6 +3,8 @@ import { useAuth } from "@workspace/replit-auth-web";
 import { useGetUserStreak, useRecordDailyCheckin, useListJournalEntries } from "@workspace/api-client-react";
 import { motion, AnimatePresence, useMotionValue, useTransform } from "framer-motion";
 import { Flame, BookOpen, ChevronLeft, ChevronRight } from "lucide-react";
+import { AdBanner } from "@/components/AdBanner";
+import { useIsPremium } from "@/hooks/use-premium";
 
 const ALL_VERSES = [
   { text: "Peace I leave with you, my peace I give unto you: not as the world giveth, give I unto you. Let not your heart be troubled, neither let it be afraid.", ref: "John 14:27" },
@@ -129,6 +131,7 @@ export function HomeTab() {
   const { data: streakData } = useGetUserStreak({ query: { enabled: isAuthenticated } });
   const { data: journalData } = useListJournalEntries({ query: { enabled: isAuthenticated } });
   const { mutate: checkin } = useRecordDailyCheckin();
+  const isPremium = useIsPremium();
 
   useEffect(() => {
     const hour = new Date().getHours();
@@ -319,6 +322,12 @@ export function HomeTab() {
             ))}
           </div>
         </motion.div>
+
+        {!isPremium && (
+          <div className="px-4 pb-2">
+            <AdBanner className="py-2" />
+          </div>
+        )}
       </div>
     </div>
   );
