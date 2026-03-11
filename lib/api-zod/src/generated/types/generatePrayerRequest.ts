@@ -13,4 +13,6 @@ export interface GeneratePrayerRequest {
   verses?: BibleVerse[];
   /** @nullable */
   userName?: string | null;
+  /** @nullable */
+  translation?: string | null;
 }

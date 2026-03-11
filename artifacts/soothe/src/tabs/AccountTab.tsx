@@ -1,6 +1,6 @@
 import { useState, useCallback } from "react";
 import { useAuth } from "@workspace/replit-auth-web";
-import { useAppContext } from "@/context/AppContext";
+import { useAppContext, type BibleTranslation } from "@/context/AppContext";
 import { useGetUserPremiumStatus, useGetUserStreak } from "@workspace/api-client-react";
 import { PremiumModal } from "@/components/PremiumModal";
 import { motion } from "framer-motion";
@@ -19,6 +19,7 @@ import {
   Flame,
   User,
   Check,
+  BookMarked,
 } from "lucide-react";
 
 function Toggle({ enabled, onToggle }: { enabled: boolean; onToggle: () => void }) {
@@ -92,7 +93,20 @@ export function AccountTab() {
     notificationsEnabled, setNotificationsEnabled,
     reminderTime, setReminderTime,
     readingReminders, setReadingReminders,
+    bibleTranslation, setBibleTranslation,
   } = useAppContext();
+
+  const TRANSLATIONS: { value: BibleTranslation; label: string; full: string }[] = [
+    { value: "KJV",  label: "KJV",  full: "King James Version" },
+    { value: "NIV",  label: "NIV",  full: "New International Version" },
+    { value: "ESV",  label: "ESV",  full: "English Standard Version" },
+    { value: "NKJV", label: "NKJV", full: "New King James Version" },
+    { value: "NLT",  label: "NLT",  full: "New Living Translation" },
+    { value: "CSB",  label: "CSB",  full: "Christian Standard Bible" },
+    { value: "NASB", label: "NASB", full: "New American Standard Bible" },
+    { value: "AMP",  label: "AMP",  full: "Amplified Bible" },
+    { value: "MSG",  label: "MSG",  full: "The Message" },
+  ];
   const [showPremium, setShowPremium] = useState(false);
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
 
@@ -370,6 +384,37 @@ export function AccountTab() {
                       style={{ fontSize: s === "large" ? "15px" : "13px" }}
                     >
                       {s === "normal" ? "Normal" : "Large Aa"}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </SectionCard>
+          </div>
+
+          {/* ── Scripture ── */}
+          <div>
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-widest px-1 mb-2">Scripture</p>
+            <SectionCard>
+              <div className="p-4 space-y-3">
+                <div className="flex items-center gap-2 px-1">
+                  <BookMarked className="w-4 h-4 text-primary" />
+                  <p className="text-sm font-medium text-foreground">Bible Translation</p>
+                  <span className="ml-auto text-xs text-muted-foreground font-medium">
+                    {TRANSLATIONS.find(t => t.value === bibleTranslation)?.full}
+                  </span>
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  {TRANSLATIONS.map(({ value, label }) => (
+                    <button
+                      key={value}
+                      onClick={() => setBibleTranslation(value)}
+                      className={`py-2.5 rounded-xl border-2 text-xs font-bold transition-all ${
+                        bibleTranslation === value
+                          ? "border-primary bg-primary/8 text-primary"
+                          : "border-border bg-muted/30 text-muted-foreground hover:border-primary/30"
+                      }`}
+                    >
+                      {label}
                     </button>
                   ))}
                 </div>

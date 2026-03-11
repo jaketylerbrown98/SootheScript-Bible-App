@@ -160,6 +160,7 @@ export const GeneratePrayerBody = zod.object({
     )
     .optional(),
   userName: zod.string().nullish(),
+  translation: zod.string().nullish(),
 });
 
 export const GeneratePrayerResponse = zod.object({

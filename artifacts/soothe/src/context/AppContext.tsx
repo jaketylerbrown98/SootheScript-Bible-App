@@ -3,6 +3,7 @@ import React, { createContext, useContext, useState, useEffect, ReactNode } from
 type Tab = "home" | "soothe" | "prayer" | "journal" | "calendar" | "account";
 type Theme = "light" | "dark" | "system";
 type TextSize = "normal" | "large";
+export type BibleTranslation = "KJV" | "NIV" | "ESV" | "NKJV" | "NLT" | "CSB" | "NASB" | "AMP" | "MSG";
 
 interface AppContextType {
   activeTab: Tab;
@@ -21,6 +22,8 @@ interface AppContextType {
   setReminderTime: (t: string) => void;
   readingReminders: boolean;
   setReadingReminders: (v: boolean) => void;
+  bibleTranslation: BibleTranslation;
+  setBibleTranslation: (t: BibleTranslation) => void;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -48,6 +51,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   });
   const [readingReminders, setReadingRemindersState] = useState(() => {
     return localStorage.getItem("soothe_reading_reminders") !== "false";
+  });
+  const [bibleTranslation, setBibleTranslationState] = useState<BibleTranslation>(() => {
+    return (localStorage.getItem("soothe_bible_translation") as BibleTranslation) ?? "KJV";
   });
 
   const isDark = theme === "dark" || (theme === "system" && systemDark);
@@ -102,6 +108,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     localStorage.setItem("soothe_reading_reminders", String(v));
   };
 
+  const setBibleTranslation = (t: BibleTranslation) => {
+    setBibleTranslationState(t);
+    localStorage.setItem("soothe_bible_translation", t);
+  };
+
   const toggleEmotion = (emotion: string) => {
     setSelectedEmotions((prev) => {
       if (prev.includes(emotion)) return prev.filter((e) => e !== emotion);
@@ -131,6 +142,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setReminderTime,
         readingReminders,
         setReadingReminders,
+        bibleTranslation,
+        setBibleTranslation,
       }}
     >
       {children}

@@ -5,6 +5,7 @@ import { useAddFavorite, useListFavorites } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import { useAudioPlayer } from "@/hooks/use-audio";
+import { useAppContext } from "@/context/AppContext";
 
 interface VerseCardProps {
   reference: string;
@@ -14,6 +15,7 @@ interface VerseCardProps {
 
 export function VerseCard({ reference, text, emotion }: VerseCardProps) {
   const { isAuthenticated } = useAuth();
+  const { bibleTranslation } = useAppContext();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { isPlaying, isGenerating, togglePlay } = useAudioPlayer();
@@ -84,9 +86,14 @@ export function VerseCard({ reference, text, emotion }: VerseCardProps) {
       </p>
       
       <div className="flex items-center justify-between mt-6">
-        <span className="font-semibold text-primary text-sm tracking-wide uppercase">
-          {reference}
-        </span>
+        <div className="flex items-center gap-2">
+          <span className="font-semibold text-primary text-sm tracking-wide uppercase">
+            {reference}
+          </span>
+          <span className="px-1.5 py-0.5 rounded-md bg-primary/8 text-primary/70 text-[10px] font-bold tracking-wider uppercase border border-primary/15">
+            {bibleTranslation}
+          </span>
+        </div>
         
         <div className="flex items-center gap-1">
           <button

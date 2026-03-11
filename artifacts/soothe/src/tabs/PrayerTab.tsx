@@ -4,13 +4,13 @@ import { PrayerCard } from "@/components/PrayerCard";
 import { Loader2, Sparkles, X } from "lucide-react";
 
 export function PrayerTab() {
-  const { selectedEmotions, toggleEmotion, setActiveTab } = useAppContext();
+  const { selectedEmotions, toggleEmotion, setActiveTab, bibleTranslation } = useAppContext();
   const { mutate: generatePrayer, data, isPending, reset } = useGeneratePrayer();
 
   const handleGenerate = () => {
     if (selectedEmotions.length === 0) return;
     generatePrayer({
-      data: { emotions: selectedEmotions }
+      data: { emotions: selectedEmotions, translation: bibleTranslation }
     });
   };
 

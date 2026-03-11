@@ -11,8 +11,9 @@ router.post("/prayer/generate", async (req, res): Promise<void> => {
     return;
   }
 
-  const { emotions, verses = [], userName } = parsed.data;
+  const { emotions, verses = [], userName, translation } = parsed.data;
 
+  const translationName = translation ?? "KJV";
   const emotionsList = emotions.join(", ");
   const versesList = verses.length > 0
     ? verses.map((v) => `${v.reference}: "${v.text}"`).join("\n")
@@ -27,6 +28,7 @@ router.post("/prayer/generate", async (req, res): Promise<void> => {
 - Approximately 150-200 words
 - Written in a reverent but accessible style (not overly archaic)
 - Addressed directly to God/Heavenly Father
+- When quoting or referencing Scripture, use the ${translationName} translation
 Write only the prayer text, no introduction or explanation.`;
 
   const versePart = versesList
