@@ -189,7 +189,7 @@ export function AccountTab() {
                   )}
                   <div className="flex items-center gap-3 mt-2">
                     {isPremium ? (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400 text-xs font-semibold rounded-full">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-amber-500 dark:bg-yellow-900/30 text-white dark:text-yellow-400 text-xs font-semibold rounded-full">
                         <Crown className="w-3 h-3" /> Premium
                       </span>
                     ) : (
@@ -230,8 +230,8 @@ export function AccountTab() {
               {isPremium ? (
                 <div className="p-5">
                   <div className="flex items-start gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-yellow-100 dark:bg-yellow-900/30 flex items-center justify-center flex-shrink-0">
-                      <Crown className="w-5 h-5 text-yellow-600 dark:text-yellow-400" />
+                    <div className="w-10 h-10 rounded-xl bg-amber-500 dark:bg-yellow-900/30 flex items-center justify-center flex-shrink-0">
+                      <Crown className="w-5 h-5 text-white dark:text-yellow-400" />
                     </div>
                     <div className="flex-1">
                       <p className="font-semibold text-foreground">SootheScript Premium</p>
