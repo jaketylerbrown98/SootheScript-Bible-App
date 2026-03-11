@@ -205,7 +205,7 @@ export function AccountTab() {
                     ))}
                   </div>
                   <button
-                    onClick={() => window.open("https://buy.stripe.com/3cI3cxgJ51F27qh4mXe3e00", "_blank")}
+                    onClick={() => window.open("https://buy.stripe.com/aFadRbdwTbfC11TbPpe3e01", "_blank")}
                     className="mt-4 text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground transition-colors"
                   >
                     Manage subscription
