@@ -102,7 +102,17 @@ export function AccountTab() {
     query: { enabled: isAuthenticated }
   });
 
-  const isPremium = premiumData?.isPremium ?? localStorage.getItem("premiumUser") === "true";
+  const isPremium = localStorage.getItem("premiumUser") === "true" || premiumData?.isPremium === true;
+
+  const nextBillingDate = (() => {
+    const apiDate = premiumData?.subscriptionEndsAt;
+    if (apiDate) return new Date(apiDate);
+    const start = localStorage.getItem("soothe_premium_start");
+    if (!start) return null;
+    const d = new Date(start);
+    d.setMonth(d.getMonth() + 1);
+    return d;
+  })();
 
   const themeOptions: { value: typeof theme; label: string; icon: React.ElementType }[] = [
     { value: "light", label: "Light", icon: Sun },
@@ -190,11 +200,11 @@ export function AccountTab() {
                     <div className="flex-1">
                       <p className="font-semibold text-foreground">SootheScript Premium</p>
                       <p className="text-sm text-muted-foreground mt-0.5">$5 / month · Active</p>
-                      {premiumData?.subscriptionEndsAt && (
-                        <p className="text-xs text-muted-foreground mt-1">
-                          Renews {new Date(premiumData.subscriptionEndsAt).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}
-                        </p>
-                      )}
+                      <p className="text-xs text-muted-foreground mt-1">
+                        {nextBillingDate
+                          ? `Next billing: ${nextBillingDate.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}`
+                          : "Subscription active"}
+                      </p>
                     </div>
                   </div>
                   <div className="mt-4 grid grid-cols-2 gap-2">

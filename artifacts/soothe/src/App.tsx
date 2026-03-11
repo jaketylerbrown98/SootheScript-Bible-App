@@ -61,6 +61,9 @@ function MainLayout() {
   }, []);
 
   function triggerSuccessModal() {
+    if (!localStorage.getItem("soothe_premium_start")) {
+      localStorage.setItem("soothe_premium_start", new Date().toISOString());
+    }
     setShowPaymentSuccess(true);
     setActiveTab("account");
   }

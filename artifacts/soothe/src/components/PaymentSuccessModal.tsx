@@ -4,7 +4,7 @@ import { Crown, Sparkles, BookHeart, ShieldCheck, X } from "lucide-react";
 
 function Confetti() {
   const pieces = Array.from({ length: 28 }, (_, i) => i);
-  const colors = ["#7c3aed", "#a78bfa", "#fbbf24", "#34d399", "#f472b6", "#60a5fa"];
+  const colors = ["#a78bfa", "#fbbf24", "#34d399", "#f472b6", "#60a5fa", "#ffffff"];
 
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-3xl">
@@ -65,23 +65,24 @@ export function PaymentSuccessModal({ open, onClose }: PaymentSuccessModalProps)
             animate={{ y: 0, opacity: 1, scale: 1 }}
             exit={{ y: 60, opacity: 0 }}
             transition={{ type: "spring", stiffness: 360, damping: 28 }}
-            className="relative w-full max-w-sm bg-white dark:bg-gray-900 rounded-3xl overflow-hidden shadow-2xl"
+            className="relative w-full max-w-sm bg-white rounded-3xl overflow-hidden shadow-2xl"
           >
             {showConfetti && <Confetti />}
 
             <button
               onClick={onClose}
-              className="absolute top-4 right-4 z-10 w-8 h-8 bg-black/8 dark:bg-white/10 rounded-full flex items-center justify-center text-muted-foreground hover:bg-black/15 transition-colors"
+              className="absolute top-4 right-4 z-10 w-8 h-8 bg-white/20 rounded-full flex items-center justify-center hover:bg-white/30 transition-colors"
             >
-              <X className="w-4 h-4" />
+              <X className="w-4 h-4 text-white" />
             </button>
 
-            <div className="bg-gradient-to-br from-primary/15 via-primary/5 to-yellow-100/60 dark:from-primary/20 dark:to-yellow-900/20 pt-10 pb-6 px-6 text-center">
+            {/* Header — solid gradient with all-white text */}
+            <div className="bg-gradient-to-br from-violet-600 via-purple-600 to-indigo-700 pt-10 pb-8 px-6 text-center">
               <motion.div
                 initial={{ scale: 0 }}
                 animate={{ scale: 1 }}
                 transition={{ type: "spring", stiffness: 400, damping: 18, delay: 0.1 }}
-                className="w-20 h-20 rounded-3xl bg-gradient-to-br from-yellow-400 to-orange-400 flex items-center justify-center mx-auto mb-4 shadow-lg shadow-orange-300/30"
+                className="w-20 h-20 rounded-3xl bg-gradient-to-br from-yellow-400 to-orange-400 flex items-center justify-center mx-auto mb-4 shadow-lg shadow-black/20"
               >
                 <Crown className="w-10 h-10 text-white" />
               </motion.div>
@@ -91,37 +92,38 @@ export function PaymentSuccessModal({ open, onClose }: PaymentSuccessModalProps)
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.2 }}
               >
-                <h2 className="text-2xl font-serif font-bold text-foreground mb-1">
+                <h2 className="text-2xl font-serif font-bold text-white mb-2">
                   Welcome to Premium!
                 </h2>
-                <p className="text-sm text-muted-foreground">
+                <p className="text-sm text-white/80 leading-relaxed">
                   Your subscription is now active. Thank you for supporting SootheScript.
                 </p>
               </motion.div>
             </div>
 
+            {/* Feature rows */}
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 0.3 }}
-              className="px-6 pt-4 pb-2 space-y-2.5"
+              className="px-6 pt-5 pb-2 space-y-2.5"
             >
               {[
-                { icon: BookHeart, text: "Journal is unlocked — write freely", color: "text-primary" },
-                { icon: ShieldCheck, text: "Ad-free, peaceful experience", color: "text-green-600" },
-                { icon: Sparkles,   text: "Full access to all features", color: "text-yellow-500" },
+                { icon: BookHeart,   text: "Journal is unlocked — write freely",  color: "text-purple-600" },
+                { icon: ShieldCheck, text: "Ad-free, peaceful experience",          color: "text-green-600" },
+                { icon: Sparkles,    text: "Full access to all features",            color: "text-yellow-500" },
               ].map(({ icon: Icon, text, color }, i) => (
                 <motion.div
                   key={text}
                   initial={{ opacity: 0, x: -12 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: 0.35 + i * 0.08 }}
-                  className="flex items-center gap-3 p-3 rounded-2xl bg-muted/50"
+                  className="flex items-center gap-3 p-3 rounded-2xl bg-gray-50"
                 >
-                  <div className="w-8 h-8 rounded-xl bg-white dark:bg-gray-800 flex items-center justify-center shadow-sm flex-shrink-0">
+                  <div className="w-8 h-8 rounded-xl bg-white flex items-center justify-center shadow-sm border border-gray-100 flex-shrink-0">
                     <Icon className={`w-4 h-4 ${color}`} />
                   </div>
-                  <span className="text-sm text-foreground font-medium">{text}</span>
+                  <span className="text-sm text-gray-800 font-medium">{text}</span>
                 </motion.div>
               ))}
             </motion.div>
@@ -129,7 +131,7 @@ export function PaymentSuccessModal({ open, onClose }: PaymentSuccessModalProps)
             <div className="px-6 pt-4 pb-8">
               <button
                 onClick={onClose}
-                className="w-full py-4 rounded-2xl bg-primary text-white font-bold text-base shadow-lg shadow-primary/25 hover:bg-primary/90 active:scale-[0.98] transition-all"
+                className="w-full py-4 rounded-2xl bg-gradient-to-r from-violet-600 to-purple-600 text-white font-bold text-base shadow-lg shadow-purple-300/40 hover:opacity-90 active:scale-[0.98] transition-all"
               >
                 Start My Journey
               </button>

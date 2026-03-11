@@ -82,6 +82,9 @@
   <script>
     localStorage.setItem("premiumUser", "true");
     localStorage.setItem("soothe_premium_just_subscribed", "true");
+    if (!localStorage.getItem("soothe_premium_start")) {
+      localStorage.setItem("soothe_premium_start", new Date().toISOString());
+    }
     sessionStorage.removeItem("soothe_premium_welcomed");
 
     setTimeout(function () {
