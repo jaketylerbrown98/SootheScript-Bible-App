@@ -1,0 +1,24 @@
+Build a full-stack web app called "Soothe" – a Bible-based emotional support tool that helps users find comfort in Scripture.
+
+Core functionality:
+- Home screen: Beautiful, calming emotion selector (cards or wheel with emotions like Joy, Anxiety, Anger, Sadness, Fear, Peace, Gratitude, Loneliness, Hope, Stress). Use soft pastel gradients (blues, purples, warm neutrals) and minimalist design for a soothing feel.
+- On emotion selection: Display 5-10 relevant Bible verses addressing that emotion (use a public Bible API like bible-api.com or embed a JSON of common KJV verses with a predefined emotion mapping for reliability; show verse text + reference + optional read-aloud button using browser text-to-speech).
+- Below verses: "Generate Prayer" button that calls an AI API (Anthropic Claude or OpenAI) to create a short, compassionate, biblically-grounded personalized prayer incorporating the verses and emotion.
+- Daily push notifications: Remind users to reflect and pray (e.g., "How are you feeling today? Time to find peace in Scripture") at a user-set time or default 7 AM. Use web push notifications (service workers) or integrate Firebase/Expo if going hybrid/mobile later.
+
+Additional MVP features:
+- User authentication (Supabase or Replit Auth for email/Google login) to save preferences and premium status.
+- Simple favorites: Users can save/bookmark verses or prayers.
+- Freemium monetization: Show non-intrusive banner ads (Google AdSense placeholders in sidebar/footer) only to non-premium users. Add $5/month Stripe subscription ("Ad-Free Premium") with upgrade button, checkout flow, and webhook to update user premium status (hide ads for paid users). Include customer portal for managing subs.
+- Mobile-responsive design (React + Tailwind or Shadcn UI) for phone/tablet use.
+
+Tech stack preferences:
+- Frontend: React with Tailwind CSS or Shadcn for clean, modern UI.
+- Backend: Node.js/Express or Supabase for auth/DB if needed (store user data, favorites, premium flag).
+- Database: Supabase Postgres or SQLite for simplicity.
+- AI integration: Placeholder for API key (Claude/OpenAI) for prayer generation.
+- Deployment: Make it ready for Replit Autoscale deployment with custom domain support later.
+
+Plan first: Outline steps (setup project, auth, emotion UI, verse fetching/mapping, AI prayer endpoint, notifications, ads/Stripe integration, premium logic). Then build incrementally: start with core emotion → verses → prayer flow, then add auth/monetization/notifications.
+
+Make it ethical, reverent, and user-friendly – focus on emotional healing through God's Word. Handle errors gracefully, add loading states, and ensure accessibility. Once built, suggest next improvements like audio features or sharing.

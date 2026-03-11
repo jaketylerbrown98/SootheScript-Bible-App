@@ -1,0 +1,18 @@
+packages:
+  "framer-motion": "For soft, serene page transitions and micro-interactions"
+  "date-fns": "For formatting dates in the favorites and settings pages"
+  "clsx": "Utility for constructing className strings conditionally"
+  "tailwind-merge": "Utility for merging tailwind classes without style conflicts"
+
+images:
+  - path: "artifacts/soothe/public/images/hero-bg.png"
+    description: "A soft, serene, abstract pastel gradient mesh in colors of lavender, light peach, and pale blue, creating a feeling of calm and spiritual peace."
+    aspect_ratio: "16:9"
+  - path: "artifacts/soothe/public/images/dove-logo.png"
+    description: "A minimalist, elegant line-art illustration of a dove carrying an olive branch, styled with a soft lavender gradient."
+    aspect_ratio: "1:1"
+
+notes:
+  - Backend API provides React Query hooks in @workspace/api-client-react
+  - Auth is handled via Replit Auth @workspace/replit-auth-web
+  - Audio TTS returns base64 which must be converted to Blob URL for playback
