@@ -204,7 +204,10 @@ export function AccountTab() {
                       </div>
                     ))}
                   </div>
-                  <button className="mt-4 text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground transition-colors">
+                  <button
+                    onClick={() => window.open("https://buy.stripe.com/3cI3cxgJ51F27qh4mXe3e00", "_blank")}
+                    className="mt-4 text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground transition-colors"
+                  >
                     Manage subscription
                   </button>
                 </div>

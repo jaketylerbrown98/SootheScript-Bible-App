@@ -8,7 +8,7 @@ interface PremiumModalProps {
 
 export function PremiumModal({ open, onClose }: PremiumModalProps) {
   const handleSubscribe = () => {
-    alert("Stripe payment coming soon! Set up your Stripe account and add your publishable key to enable payments.");
+    window.location.href = "https://buy.stripe.com/3cI3cxgJ51F27qh4mXe3e00";
   };
 
   return (
