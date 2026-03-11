@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 
+const WORDS = ["Soothe", "Pray", "Journal", "Track"] as const;
+
 export function SplashScreen({ onDone }: { onDone: () => void }) {
   const [phase, setPhase] = useState<"in" | "hold" | "out">("in");
 
   useEffect(() => {
-    const inTimer = setTimeout(() => setPhase("hold"), 600);
-    const holdTimer = setTimeout(() => setPhase("out"), 2000);
-    const doneTimer = setTimeout(() => onDone(), 2700);
+    const inTimer   = setTimeout(() => setPhase("hold"), 600);
+    const holdTimer = setTimeout(() => setPhase("out"),  2900);
+    const doneTimer = setTimeout(() => onDone(),          3600);
     return () => {
       clearTimeout(inTimer);
       clearTimeout(holdTimer);
@@ -14,34 +16,34 @@ export function SplashScreen({ onDone }: { onDone: () => void }) {
     };
   }, [onDone]);
 
+  const visible = phase !== "in";
+  const fading  = phase === "out";
+
   return (
     <div
       className="fixed inset-0 z-[9999] flex flex-col items-center justify-center"
       style={{
         background: "linear-gradient(145deg, #1e0533 0%, #3b0764 40%, #5b21b6 75%, #7c3aed 100%)",
-        opacity: phase === "out" ? 0 : 1,
-        transition: phase === "out" ? "opacity 0.7s ease-in-out" : "none",
+        opacity: fading ? 0 : 1,
+        transition: fading ? "opacity 0.7s ease-in-out" : "none",
       }}
     >
-      {/* Ambient glow orbs */}
+      {/* Ambient glow */}
       <div
-        className="absolute w-72 h-72 rounded-full"
+        className="absolute w-72 h-72 rounded-full pointer-events-none"
         style={{
           background: "radial-gradient(circle, rgba(167,139,250,0.25) 0%, transparent 70%)",
-          top: "15%",
-          left: "50%",
-          transform: "translateX(-50%)",
-          opacity: phase === "in" ? 0 : 1,
+          top: "15%", left: "50%", transform: "translateX(-50%)",
+          opacity: visible ? 1 : 0,
           transition: "opacity 0.8s ease-out",
         }}
       />
       <div
-        className="absolute w-48 h-48 rounded-full"
+        className="absolute w-48 h-48 rounded-full pointer-events-none"
         style={{
           background: "radial-gradient(circle, rgba(139,92,246,0.2) 0%, transparent 70%)",
-          bottom: "20%",
-          right: "10%",
-          opacity: phase === "in" ? 0 : 1,
+          bottom: "20%", right: "10%",
+          opacity: visible ? 1 : 0,
           transition: "opacity 1s ease-out 0.2s",
         }}
       />
@@ -50,8 +52,8 @@ export function SplashScreen({ onDone }: { onDone: () => void }) {
       <div
         className="flex flex-col items-center gap-5"
         style={{
-          opacity: phase === "in" ? 0 : 1,
-          transform: phase === "in" ? "translateY(18px)" : "translateY(0)",
+          opacity: visible ? 1 : 0,
+          transform: visible ? "translateY(0)" : "translateY(18px)",
           transition: "opacity 0.7s ease-out, transform 0.7s ease-out",
         }}
       >
@@ -74,7 +76,7 @@ export function SplashScreen({ onDone }: { onDone: () => void }) {
         </div>
 
         {/* App name */}
-        <div className="flex flex-col items-center gap-1.5">
+        <div className="flex flex-col items-center gap-2.5">
           <h1
             className="text-white font-bold text-4xl tracking-tight"
             style={{ textShadow: "0 2px 20px rgba(0,0,0,0.4)" }}
@@ -86,8 +88,8 @@ export function SplashScreen({ onDone }: { onDone: () => void }) {
           <div
             className="flex items-center gap-3 w-full"
             style={{
-              opacity: phase === "in" ? 0 : 1,
-              transition: "opacity 0.6s ease-out 0.25s",
+              opacity: visible ? 1 : 0,
+              transition: "opacity 0.5s ease-out 0.1s",
             }}
           >
             <div className="flex-1 h-px bg-white/20" />
@@ -95,26 +97,53 @@ export function SplashScreen({ onDone }: { onDone: () => void }) {
             <div className="flex-1 h-px bg-white/20" />
           </div>
 
-          {/* Motto */}
-          <p
-            className="text-white/60 text-xs tracking-[0.22em] uppercase font-medium"
-            style={{
-              opacity: phase === "in" ? 0 : 1,
-              transform: phase === "in" ? "translateY(6px)" : "translateY(0)",
-              transition: "opacity 0.6s ease-out 0.3s, transform 0.6s ease-out 0.3s",
-            }}
-          >
-            Soothe · Pray · Journal · Track
-          </p>
+          {/* Motto — words build in one by one */}
+          <div className="flex items-center gap-0 tracking-[0.18em]">
+            {WORDS.map((word, i) => {
+              const wordDelay  = 0.15 + i * 0.32;
+              const dotDelay   = wordDelay + 0.18;
+              const isLast     = i === WORDS.length - 1;
+
+              return (
+                <span key={word} className="flex items-center">
+                  {/* Word */}
+                  <span
+                    className="text-white text-xs uppercase font-semibold"
+                    style={{
+                      opacity: visible ? 1 : 0,
+                      transform: visible ? "translateY(0)" : "translateY(8px)",
+                      transition: `opacity 0.5s ease-out ${wordDelay}s, transform 0.5s ease-out ${wordDelay}s`,
+                      textShadow: "0 0 12px rgba(167,139,250,0.6)",
+                    }}
+                  >
+                    {word}
+                  </span>
+
+                  {/* Separator dot (not after last word) */}
+                  {!isLast && (
+                    <span
+                      className="text-white/40 text-xs mx-2"
+                      style={{
+                        opacity: visible ? 1 : 0,
+                        transition: `opacity 0.4s ease-out ${dotDelay}s`,
+                      }}
+                    >
+                      ·
+                    </span>
+                  )}
+                </span>
+              );
+            })}
+          </div>
         </div>
       </div>
 
-      {/* Loading indicator */}
+      {/* Loading dots */}
       <div
         className="absolute bottom-16 flex gap-1.5"
         style={{
-          opacity: phase === "in" ? 0 : phase === "out" ? 0 : 1,
-          transition: "opacity 0.5s ease-out 0.5s",
+          opacity: visible && !fading ? 1 : 0,
+          transition: "opacity 0.5s ease-out 0.6s",
         }}
       >
         {[0, 1, 2].map((i) => (
@@ -132,7 +161,7 @@ export function SplashScreen({ onDone }: { onDone: () => void }) {
       <style>{`
         @keyframes splashPulse {
           0%, 100% { opacity: 0.3; transform: scale(0.85); }
-          50% { opacity: 1; transform: scale(1); }
+          50%       { opacity: 1;   transform: scale(1);    }
         }
       `}</style>
     </div>
