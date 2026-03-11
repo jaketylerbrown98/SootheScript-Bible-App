@@ -7,7 +7,7 @@ interface PremiumModalProps {
   onClose: () => void;
 }
 
-const PAYMENT_LINK = "https://buy.stripe.com/7sY9AV2SferO6md2ePe3e02";
+const PAYMENT_LINK = "https://buy.stripe.com/fZu8wR64rbfCh0R7z9e3e03";
 
 export function PremiumModal({ open, onClose }: PremiumModalProps) {
   const { user } = useAuth();

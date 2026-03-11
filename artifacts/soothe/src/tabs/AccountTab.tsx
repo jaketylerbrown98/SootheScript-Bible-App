@@ -283,7 +283,7 @@ export function AccountTab() {
                   <div className="mt-4 flex items-center gap-3">
                     <button
                       onClick={() => {
-                        const url = new URL("https://buy.stripe.com/7sY9AV2SferO6md2ePe3e02");
+                        const url = new URL("https://buy.stripe.com/fZu8wR64rbfCh0R7z9e3e03");
                         if (user?.id) url.searchParams.set("client_reference_id", user.id);
                         window.open(url.toString(), "_blank");
                       }}

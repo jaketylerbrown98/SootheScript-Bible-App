@@ -98,7 +98,7 @@ function SectionCard({ children }: { children: React.ReactNode }) {
   );
 }
 
-const STRIPE_URL = "https://buy.stripe.com/7sY9AV2SferO6md2ePe3e02";
+const STRIPE_URL = "https://buy.stripe.com/fZu8wR64rbfCh0R7z9e3e03";
 
 export default function AccountScreen() {
   const colorScheme = useColorScheme();
