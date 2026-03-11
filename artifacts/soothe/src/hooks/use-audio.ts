@@ -1,74 +1,65 @@
 import { useState, useRef, useCallback, useEffect } from "react";
+import { useTextToSpeech } from "@workspace/api-client-react";
 
 export function useAudioPlayer() {
   const [isPlaying, setIsPlaying] = useState(false);
-  const [isGenerating] = useState(false);
-  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  const stop = useCallback(() => {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.src = "";
+      audioRef.current = null;
+    }
+    setIsPlaying(false);
+  }, []);
 
   useEffect(() => {
     return () => {
-      window.speechSynthesis?.cancel();
+      if (audioRef.current) {
+        audioRef.current.pause();
+      }
     };
   }, []);
 
-  const stop = useCallback(() => {
-    window.speechSynthesis?.cancel();
-    setIsPlaying(false);
-    utteranceRef.current = null;
-  }, []);
+  const { mutate: requestTTS, isPending: isGenerating } = useTextToSpeech({
+    mutation: {
+      onSuccess: (data) => {
+        stop();
+        const audio = new Audio(`data:audio/mpeg;base64,${data.audioBase64}`);
+        audioRef.current = audio;
+
+        audio.onended = () => {
+          setIsPlaying(false);
+          audioRef.current = null;
+        };
+        audio.onerror = () => {
+          setIsPlaying(false);
+          audioRef.current = null;
+        };
+
+        audio.play().catch(() => {
+          setIsPlaying(false);
+          audioRef.current = null;
+        });
+
+        setIsPlaying(true);
+      },
+      onError: () => {
+        setIsPlaying(false);
+      },
+    },
+  });
 
   const togglePlay = useCallback(
     (text: string) => {
-      if (!window.speechSynthesis) return;
-
       if (isPlaying) {
-        window.speechSynthesis.cancel();
-        setIsPlaying(false);
-        utteranceRef.current = null;
+        stop();
         return;
       }
-
-      window.speechSynthesis.cancel();
-
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.rate = 0.88;
-      utterance.pitch = 1.0;
-      utterance.volume = 1.0;
-
-      const selectVoice = () => {
-        const voices = window.speechSynthesis.getVoices();
-        const preferred = voices.find(
-          (v) =>
-            v.name.includes("Samantha") ||
-            v.name.includes("Karen") ||
-            v.name.includes("Moira") ||
-            v.name.includes("Victoria") ||
-            (v.lang.startsWith("en") && v.localService && !v.name.includes("Male"))
-        );
-        if (preferred) utterance.voice = preferred;
-      };
-
-      if (window.speechSynthesis.getVoices().length > 0) {
-        selectVoice();
-      } else {
-        window.speechSynthesis.addEventListener("voiceschanged", selectVoice, { once: true });
-      }
-
-      utterance.onstart = () => setIsPlaying(true);
-      utterance.onend = () => {
-        setIsPlaying(false);
-        utteranceRef.current = null;
-      };
-      utterance.onerror = () => {
-        setIsPlaying(false);
-        utteranceRef.current = null;
-      };
-
-      utteranceRef.current = utterance;
-      window.speechSynthesis.speak(utterance);
-      setIsPlaying(true);
+      requestTTS({ data: { text, voice: "shimmer" } });
     },
-    [isPlaying]
+    [isPlaying, stop, requestTTS]
   );
 
   return {

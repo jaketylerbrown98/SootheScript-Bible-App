@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useAuth } from "@workspace/replit-auth-web";
 import { useAppContext, type BibleTranslation } from "@/context/AppContext";
 import { useGetUserPremiumStatus, useGetUserStreak } from "@workspace/api-client-react";
@@ -138,6 +138,13 @@ export function AccountTab() {
     const exp = localStorage.getItem("soothe_premium_expires");
     return exp ? new Date(exp) > new Date() : true;
   })();
+
+  // If premium lapses while a non-KJV translation is selected, reset to KJV
+  useEffect(() => {
+    if (!isPremium && bibleTranslation !== "KJV") {
+      setBibleTranslation("KJV");
+    }
+  }, [isPremium, bibleTranslation, setBibleTranslation]);
 
   const handleCancelSubscription = useCallback(() => {
     const expires = nextBillingDate ?? (() => {
@@ -404,20 +411,41 @@ export function AccountTab() {
                   </span>
                 </div>
                 <div className="grid grid-cols-3 gap-2">
-                  {TRANSLATIONS.map(({ value, label }) => (
-                    <button
-                      key={value}
-                      onClick={() => setBibleTranslation(value)}
-                      className={`py-2.5 rounded-xl border-2 text-xs font-bold transition-all ${
-                        bibleTranslation === value
-                          ? "border-primary bg-primary/8 text-primary"
-                          : "border-border bg-muted/30 text-muted-foreground hover:border-primary/30"
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  ))}
+                  {TRANSLATIONS.map(({ value, label }) => {
+                    const locked = value !== "KJV" && !isPremium;
+                    const active = bibleTranslation === value;
+                    return (
+                      <button
+                        key={value}
+                        onClick={() => {
+                          if (locked) {
+                            setShowPremium(true);
+                          } else {
+                            setBibleTranslation(value);
+                          }
+                        }}
+                        className={`relative py-2.5 rounded-xl border-2 text-xs font-bold transition-all ${
+                          active
+                            ? "border-primary bg-primary/8 text-primary"
+                            : locked
+                            ? "border-border bg-muted/20 text-muted-foreground/50 cursor-pointer"
+                            : "border-border bg-muted/30 text-muted-foreground hover:border-primary/30"
+                        }`}
+                      >
+                        {label}
+                        {locked && (
+                          <Crown className="absolute top-1 right-1 w-2.5 h-2.5 text-amber-500" />
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
+                {!isPremium && (
+                  <p className="text-[11px] text-muted-foreground px-1 flex items-center gap-1.5">
+                    <Crown className="w-3 h-3 text-amber-500 flex-shrink-0" />
+                    Premium unlocks NIV, ESV, NKJV, and 5 more translations
+                  </p>
+                )}
               </div>
             </SectionCard>
           </div>
