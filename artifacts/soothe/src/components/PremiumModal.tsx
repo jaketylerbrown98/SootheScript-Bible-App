@@ -8,7 +8,7 @@ interface PremiumModalProps {
 
 export function PremiumModal({ open, onClose }: PremiumModalProps) {
   const handleSubscribe = () => {
-    window.location.href = "https://buy.stripe.com/aFadRbdwTbfC11TbPpe3e01";
+    window.location.href = "https://buy.stripe.com/test_3cI3cxgJ51F27qh4mXe3e00";
   };
 
   return (
