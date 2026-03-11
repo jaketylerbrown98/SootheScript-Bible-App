@@ -1,71 +1,97 @@
 import { useState, useRef, useCallback, useEffect } from "react";
-import { useTextToSpeech } from "@workspace/api-client-react";
 
 export function useAudioPlayer() {
   const [isPlaying, setIsPlaying] = useState(false);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-
-  const stop = useCallback(() => {
-    if (audioRef.current) {
-      audioRef.current.pause();
-      audioRef.current.src = "";
-      audioRef.current = null;
-    }
-    setIsPlaying(false);
-  }, []);
+  const [isGenerating] = useState(false);
+  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
 
   useEffect(() => {
     return () => {
-      if (audioRef.current) {
-        audioRef.current.pause();
-      }
+      window.speechSynthesis?.cancel();
     };
   }, []);
 
-  const { mutate: requestTTS, isPending: isGenerating } = useTextToSpeech({
-    mutation: {
-      onSuccess: (data) => {
-        stop();
-        const audio = new Audio(`data:audio/mpeg;base64,${data.audioBase64}`);
-        audioRef.current = audio;
+  const stop = useCallback(() => {
+    window.speechSynthesis?.cancel();
+    setIsPlaying(false);
+    utteranceRef.current = null;
+  }, []);
 
-        audio.onended = () => {
-          setIsPlaying(false);
-          audioRef.current = null;
-        };
-        audio.onerror = () => {
-          setIsPlaying(false);
-          audioRef.current = null;
-        };
+  const pickVoice = useCallback((): SpeechSynthesisVoice | null => {
+    const voices = window.speechSynthesis.getVoices();
+    if (!voices.length) return null;
 
-        audio.play().catch(() => {
-          setIsPlaying(false);
-          audioRef.current = null;
-        });
+    // Tier 1: named premium online voices (Google/Microsoft Natural)
+    const tier1Names = [
+      "Google US English",
+      "Google UK English Female",
+      "Microsoft Jenny Online (Natural) - English (United States)",
+      "Microsoft Aria Online (Natural) - English (United States)",
+      "Microsoft Sonia Online (Natural) - English (United Kingdom)",
+      "Samantha",
+      "Karen",
+      "Serena",
+      "Moira",
+    ];
+    for (const name of tier1Names) {
+      const match = voices.find((v) => v.name === name);
+      if (match) return match;
+    }
 
-        setIsPlaying(true);
-      },
-      onError: () => {
-        setIsPlaying(false);
-      },
-    },
-  });
+    // Tier 2: any online English female voice
+    const onlineFemale = voices.find(
+      (v) =>
+        !v.localService &&
+        v.lang.startsWith("en") &&
+        !/(male|david|james|mark|daniel|fred|ralph|alex|bruce|bob|george|junior|lee)/i.test(v.name)
+    );
+    if (onlineFemale) return onlineFemale;
+
+    // Tier 3: any online English voice
+    const onlineEn = voices.find((v) => !v.localService && v.lang.startsWith("en"));
+    if (onlineEn) return onlineEn;
+
+    // Tier 4: any local English voice
+    return voices.find((v) => v.lang.startsWith("en")) ?? null;
+  }, []);
 
   const togglePlay = useCallback(
     (text: string) => {
+      if (!window.speechSynthesis) return;
+
       if (isPlaying) {
         stop();
         return;
       }
-      requestTTS({ data: { text, voice: "shimmer" } });
+
+      window.speechSynthesis.cancel();
+
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.rate   = 0.84;
+      utterance.pitch  = 1.0;
+      utterance.volume = 1.0;
+
+      const applyVoice = () => {
+        const voice = pickVoice();
+        if (voice) utterance.voice = voice;
+      };
+
+      if (window.speechSynthesis.getVoices().length > 0) {
+        applyVoice();
+      } else {
+        window.speechSynthesis.addEventListener("voiceschanged", applyVoice, { once: true });
+      }
+
+      utterance.onstart = () => setIsPlaying(true);
+      utterance.onend   = () => { setIsPlaying(false); utteranceRef.current = null; };
+      utterance.onerror = () => { setIsPlaying(false); utteranceRef.current = null; };
+
+      utteranceRef.current = utterance;
+      window.speechSynthesis.speak(utterance);
+      setIsPlaying(true);
     },
-    [isPlaying, stop, requestTTS]
+    [isPlaying, stop, pickVoice]
   );
 
-  return {
-    isPlaying,
-    isGenerating,
-    togglePlay,
-    stop,
-  };
+  return { isPlaying, isGenerating, togglePlay, stop };
 }
