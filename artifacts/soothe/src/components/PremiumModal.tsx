@@ -1,14 +1,21 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Sparkles, BookHeart, ShieldCheck, Star } from "lucide-react";
+import { useAuth } from "@workspace/replit-auth-web";
 
 interface PremiumModalProps {
   open: boolean;
   onClose: () => void;
 }
 
+const PAYMENT_LINK = "https://buy.stripe.com/7sY9AV2SferO6md2ePe3e02";
+
 export function PremiumModal({ open, onClose }: PremiumModalProps) {
+  const { user } = useAuth();
+
   const handleSubscribe = () => {
-    window.location.href = "https://buy.stripe.com/7sY9AV2SferO6md2ePe3e02";
+    const url = new URL(PAYMENT_LINK);
+    if (user?.id) url.searchParams.set("client_reference_id", user.id);
+    window.location.href = url.toString();
   };
 
   return (
