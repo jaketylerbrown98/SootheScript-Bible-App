@@ -27,7 +27,7 @@ export function PremiumModal({ open, onClose }: PremiumModalProps) {
             exit={{ y: 80, opacity: 0 }}
             transition={{ type: "spring", stiffness: 350, damping: 30 }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl"
+            className="w-full max-w-md bg-card rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl"
           >
             <div className="relative">
               <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-br from-primary/20 via-primary/10 to-accent/20" />
@@ -40,7 +40,7 @@ export function PremiumModal({ open, onClose }: PremiumModalProps) {
               </button>
 
               <div className="relative z-10 pt-8 pb-4 px-6 text-center">
-                <div className="w-16 h-16 bg-white rounded-2xl shadow-lg flex items-center justify-center mx-auto mb-3">
+                <div className="w-16 h-16 bg-primary/10 rounded-2xl shadow-lg flex items-center justify-center mx-auto mb-3">
                   <Sparkles className="w-8 h-8 text-primary" />
                 </div>
                 <h2 className="text-2xl font-serif font-semibold text-foreground mb-1">SootheScript Premium</h2>
@@ -55,7 +55,7 @@ export function PremiumModal({ open, onClose }: PremiumModalProps) {
                 { icon: Star, text: "Support the SootheScript mission", color: "text-yellow-500" },
               ].map(({ icon: Icon, text, color }) => (
                 <div key={text} className="flex items-center gap-3 p-3 rounded-2xl bg-muted/40">
-                  <div className={`w-8 h-8 rounded-xl bg-white flex items-center justify-center shadow-sm flex-shrink-0`}>
+                  <div className={`w-8 h-8 rounded-xl bg-background dark:bg-white/8 flex items-center justify-center shadow-sm flex-shrink-0`}>
                     <Icon className={`w-4 h-4 ${color}`} />
                   </div>
                   <span className="text-sm text-foreground">{text}</span>

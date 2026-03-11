@@ -86,7 +86,7 @@ export function NotificationSetup() {
           transition={{ type: "spring", stiffness: 350, damping: 30 }}
           className="fixed bottom-24 left-4 right-4 z-[90] max-w-md mx-auto"
         >
-          <div className="bg-white rounded-2xl shadow-xl border border-purple-100 p-4 flex items-start gap-3">
+          <div className="bg-card rounded-2xl shadow-xl border border-border p-4 flex items-start gap-3">
             <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
               <Bell className="w-5 h-5 text-primary" />
             </div>

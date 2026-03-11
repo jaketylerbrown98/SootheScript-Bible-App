@@ -65,7 +65,7 @@ export function PaymentSuccessModal({ open, onClose }: PaymentSuccessModalProps)
             animate={{ y: 0, opacity: 1, scale: 1 }}
             exit={{ y: 60, opacity: 0 }}
             transition={{ type: "spring", stiffness: 360, damping: 28 }}
-            className="relative w-full max-w-sm bg-white rounded-3xl overflow-hidden shadow-2xl"
+            className="relative w-full max-w-sm bg-card rounded-3xl overflow-hidden shadow-2xl"
           >
             {showConfetti && <Confetti />}
 
@@ -118,12 +118,12 @@ export function PaymentSuccessModal({ open, onClose }: PaymentSuccessModalProps)
                   initial={{ opacity: 0, x: -12 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: 0.35 + i * 0.08 }}
-                  className="flex items-center gap-3 p-3 rounded-2xl bg-gray-50"
+                  className="flex items-center gap-3 p-3 rounded-2xl bg-muted/40"
                 >
-                  <div className="w-8 h-8 rounded-xl bg-white flex items-center justify-center shadow-sm border border-gray-100 flex-shrink-0">
+                  <div className="w-8 h-8 rounded-xl bg-background dark:bg-white/8 flex items-center justify-center shadow-sm border border-border flex-shrink-0">
                     <Icon className={`w-4 h-4 ${color}`} />
                   </div>
-                  <span className="text-sm text-gray-800 font-medium">{text}</span>
+                  <span className="text-sm text-foreground font-medium">{text}</span>
                 </motion.div>
               ))}
             </motion.div>

@@ -170,11 +170,11 @@
   }
   
   .glass-panel {
-    @apply bg-white/80 backdrop-blur-xl border border-white/60 shadow-lg;
+    @apply bg-white/80 dark:bg-white/6 backdrop-blur-xl border border-white/60 dark:border-white/10 shadow-lg;
   }
   
   .glass-card {
-    @apply bg-white/90 backdrop-blur-md border border-white/70 shadow-md;
+    @apply bg-white/90 dark:bg-white/8 backdrop-blur-md border border-white/70 dark:border-white/10 shadow-md;
   }
   
   .text-glow {
