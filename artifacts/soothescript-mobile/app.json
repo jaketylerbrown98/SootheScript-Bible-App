@@ -15,10 +15,19 @@
     },
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.soothescript.app"
+      "bundleIdentifier": "com.soothescript.app",
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "SootheScript uses your microphone to read Bible verses and prayers aloud.",
+        "NSUserTrackingUsageDescription": "This helps us provide a more personalised experience."
+      }
     },
     "android": {
-      "package": "com.soothescript.app"
+      "package": "com.soothescript.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/icon.png",
+        "backgroundColor": "#7c3aed"
+      },
+      "permissions": []
     },
     "web": {
       "favicon": "./assets/images/icon.png"
@@ -27,7 +36,7 @@
       [
         "expo-router",
         {
-          "origin": "https://replit.com/"
+          "origin": "https://soothescriptbibleapp.com"
         }
       ],
       "expo-font",
@@ -36,6 +45,11 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": ""
+      }
     }
   }
 }
