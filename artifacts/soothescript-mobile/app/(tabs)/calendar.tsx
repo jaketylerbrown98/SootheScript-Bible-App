@@ -325,15 +325,18 @@ function BibleTab({
   return (
     <View style={{ gap: 16 }}>
       {/* Today's reading */}
-      <View style={[styles.bibleCard, { backgroundColor: theme.surface, borderColor: theme.tint }]}>
-        <Text style={[styles.bibleCardLabel, { color: theme.tint }]}>TODAY'S READING</Text>
+      <View style={[styles.bibleCard, { backgroundColor: theme.surface, borderColor: "#10b981" }]}>
+        <Text style={[styles.bibleCardLabel, { color: "#10b981" }]}>
+          TODAY'S READING · DAY {todayReading.day} OF 365
+        </Text>
         <Text style={[styles.bibleCardPassage, { color: theme.text }]}>{todayReading.label}</Text>
         <Text style={[styles.bibleCardMeta, { color: theme.textSecondary }]}>
-          Day {todayReading.day} of 365 · Genesis → Revelation
+          Genesis 1:1 → Revelation 22:21
         </Text>
       </View>
 
       <View style={[styles.calendarCard, { backgroundColor: theme.surface, borderColor: theme.cardBorder }]}>
+        <Text style={[styles.tapHint, { color: theme.textSecondary }]}>TAP ANY DATE TO SEE ITS READING</Text>
         <MonthNav
           current={currentMonth}
           onPrev={() => setCurrentMonth(subMonths(currentMonth, 1))}
@@ -349,7 +352,6 @@ function BibleTab({
           {blanks.map((_, i) => <View key={`b${i}`} style={styles.dayCell} />)}
           {days.map((date) => {
             const isToday = isSameDay(date, today);
-            const isPast = date <= today;
             const reading = getReadingForDate(date);
             const isSelected = selectedReading?.day === reading.day;
             return (
@@ -358,13 +360,13 @@ function BibleTab({
                 onPress={() => setSelectedReading(isSelected ? null : reading)}
                 style={[
                   styles.dayCell,
-                  isSelected && { backgroundColor: theme.tint, borderRadius: 20 },
-                  isToday && !isSelected && { borderWidth: 1.5, borderColor: theme.tint, borderRadius: 20 },
+                  isSelected && { backgroundColor: "#10b981", borderRadius: 20 },
+                  isToday && !isSelected && { borderWidth: 2, borderColor: "#10b981", borderRadius: 20 },
                 ]}
               >
                 <Text style={[
                   styles.dayNum,
-                  { color: isSelected ? "#fff" : isToday ? theme.tint : isPast ? theme.text : theme.textSecondary },
+                  { color: isSelected ? "#fff" : isToday ? "#10b981" : theme.text },
                   (isToday || isSelected) && { fontFamily: "Inter_700Bold" },
                 ]}>
                   {format(date, "d")}
@@ -374,22 +376,12 @@ function BibleTab({
                   {
                     position: "absolute",
                     bottom: 3,
-                    backgroundColor: isSelected ? "rgba(255,255,255,0.8)" : isPast ? theme.tint + "99" : theme.border,
+                    backgroundColor: isSelected ? "rgba(255,255,255,0.8)" : "#10b98155",
                   },
                 ]} />
               </Pressable>
             );
           })}
-        </View>
-        <View style={[styles.legend, { borderTopColor: theme.border }]}>
-          <View style={styles.legendItem}>
-            <View style={[styles.dot, { backgroundColor: theme.tint + "99" }]} />
-            <Text style={[styles.legendText, { color: theme.textSecondary }]}>Past reading</Text>
-          </View>
-          <View style={styles.legendItem}>
-            <View style={[styles.dot, { backgroundColor: theme.border }]} />
-            <Text style={[styles.legendText, { color: theme.textSecondary }]}>Upcoming</Text>
-          </View>
         </View>
       </View>
 
@@ -408,7 +400,7 @@ function BibleTab({
             <View style={styles.modalHeader}>
               <View>
                 <Text style={[styles.modalTitle, { color: theme.text }]}>Day {selectedReading?.day} of 365</Text>
-                <Text style={[styles.modalSubtitle, { color: theme.textSecondary }]}>Bible Reading Plan</Text>
+                <Text style={[styles.modalSubtitle, { color: theme.textSecondary }]}>Daily Bible Reading Tracker</Text>
               </View>
               <Pressable onPress={() => setSelectedReading(null)}>
                 <Feather name="x" size={22} color={theme.textSecondary} />
@@ -417,7 +409,7 @@ function BibleTab({
             <View style={{ gap: 10 }}>
               {selectedReading?.passages.map((p, i) => (
                 <View key={i} style={[styles.passageRow, { backgroundColor: theme.surfaceSecondary }]}>
-                  <View style={[styles.passageDot, { backgroundColor: theme.tint }]} />
+                  <View style={[styles.passageDot, { backgroundColor: "#10b981" }]} />
                   <View>
                     <Text style={[styles.passageBook, { color: theme.text }]}>{p.book}</Text>
                     <Text style={[styles.passageChapters, { color: theme.textSecondary }]}>
@@ -442,7 +434,7 @@ export default function CalendarScreen() {
   const insets = useSafeAreaInsets();
 
   const { isAuthenticated, login } = useAuth();
-  const [activeTab, setActiveTab] = useState<Tab>("streak");
+  const [activeTab, setActiveTab] = useState<Tab | null>(null);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const botPad = Platform.OS === "web" ? 34 : 0;
@@ -472,6 +464,12 @@ export default function CalendarScreen() {
     );
   }
 
+  const PICKER_ITEMS: { id: Tab; label: string; desc: string; icon: string; color: string }[] = [
+    { id: "streak",  label: "Streak Tracker",              desc: "See your daily check-in streak and longest run",           icon: "zap",      color: "#f97316" },
+    { id: "journal", label: "Journal Tracker",             desc: "Browse days you've written and re-read past entries",      icon: "book-open", color: theme.tint },
+    { id: "bible",   label: "Daily Bible Reading Tracker", desc: "Follow the 365-day plan from Genesis to Revelation",       icon: "book",     color: "#10b981" },
+  ];
+
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
       <ScrollView
@@ -483,13 +481,58 @@ export default function CalendarScreen() {
         showsVerticalScrollIndicator={false}
         contentInsetAdjustmentBehavior="automatic"
       >
-        <TabBar active={activeTab} onChange={setActiveTab} theme={theme} />
+        {/* Back header when inside a tab */}
+        {activeTab && (
+          <Pressable
+            onPress={() => setActiveTab(null)}
+            style={({ pressed }) => [styles.backRow, { opacity: pressed ? 0.6 : 1 }]}
+          >
+            <Feather name="chevron-left" size={20} color={theme.text} />
+            <Text style={[styles.backLabel, { color: theme.text }]}>
+              {PICKER_ITEMS.find(p => p.id === activeTab)?.label}
+            </Text>
+          </Pressable>
+        )}
 
-        <View style={{ marginTop: 16 }}>
-          {activeTab === "streak"  && <StreakTab  streakData={streakData} theme={theme} />}
-          {activeTab === "journal" && <JournalTab journalData={journalData} theme={theme} insets={insets} />}
-          {activeTab === "bible"   && <BibleTab theme={theme} insets={insets} />}
-        </View>
+        {/* Landing picker */}
+        {!activeTab && (
+          <View>
+            <View style={styles.pickerHeader}>
+              <Text style={[styles.pickerTitle, { color: theme.text }]}>Your Journey</Text>
+              <Text style={[styles.pickerSubtitle, { color: theme.textSecondary }]}>Choose a calendar to view</Text>
+            </View>
+            <View style={{ gap: 12 }}>
+              {PICKER_ITEMS.map((item) => (
+                <Pressable
+                  key={item.id}
+                  onPress={() => setActiveTab(item.id)}
+                  style={({ pressed }) => [
+                    styles.pickerCard,
+                    { backgroundColor: theme.surface, borderColor: theme.cardBorder, opacity: pressed ? 0.85 : 1 },
+                  ]}
+                >
+                  <View style={[styles.pickerIcon, { backgroundColor: item.color + "18" }]}>
+                    <Feather name={item.icon as any} size={22} color={item.color} />
+                  </View>
+                  <View style={{ flex: 1, gap: 3 }}>
+                    <Text style={[styles.pickerCardTitle, { color: theme.text }]}>{item.label}</Text>
+                    <Text style={[styles.pickerCardDesc, { color: theme.textSecondary }]}>{item.desc}</Text>
+                  </View>
+                  <Feather name="chevron-right" size={18} color={theme.textSecondary} />
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        )}
+
+        {/* Tab content */}
+        {activeTab && (
+          <View style={{ marginTop: 16 }}>
+            {activeTab === "streak"  && <StreakTab  streakData={streakData} theme={theme} />}
+            {activeTab === "journal" && <JournalTab journalData={journalData} theme={theme} insets={insets} />}
+            {activeTab === "bible"   && <BibleTab theme={theme} insets={insets} />}
+          </View>
+        )}
       </ScrollView>
     </View>
   );
@@ -528,6 +571,16 @@ const styles = StyleSheet.create({
   bibleCardLabel: { fontFamily: "Inter_700Bold", fontSize: 9, letterSpacing: 2 },
   bibleCardPassage: { fontFamily: "Inter_600SemiBold", fontSize: 15, lineHeight: 22 },
   bibleCardMeta: { fontFamily: "Inter_400Regular", fontSize: 11 },
+  tapHint: { fontFamily: "Inter_600SemiBold", fontSize: 9, letterSpacing: 1.5, textAlign: "center", marginBottom: 10 },
+  backRow: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 4, paddingVertical: 4 },
+  backLabel: { fontFamily: "Inter_700Bold", fontSize: 16 },
+  pickerHeader: { alignItems: "center", marginBottom: 28, marginTop: 12 },
+  pickerTitle: { fontFamily: "Inter_700Bold", fontSize: 26, textAlign: "center" },
+  pickerSubtitle: { fontFamily: "Inter_400Regular", fontSize: 14, textAlign: "center", marginTop: 6 },
+  pickerCard: { flexDirection: "row", alignItems: "center", gap: 14, borderRadius: 20, borderWidth: 1, padding: 18 },
+  pickerIcon: { width: 52, height: 52, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  pickerCardTitle: { fontFamily: "Inter_700Bold", fontSize: 14 },
+  pickerCardDesc: { fontFamily: "Inter_400Regular", fontSize: 12, lineHeight: 17 },
   modalOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "flex-end" },
   modalSheet: { borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20 },
   modalHandle: { width: 36, height: 4, borderRadius: 2, alignSelf: "center", marginBottom: 16 },
