@@ -465,7 +465,7 @@ function BibleTab({
               <View style={styles.modalHeader}>
                 <View>
                   <Text style={[styles.modalTitle, { color: theme.text }]}>Day {selectedReading?.day} of 365</Text>
-                  <Text style={[styles.modalSubtitle, { color: theme.textSecondary }]}>Daily Bible Reading Tracker</Text>
+                  <Text style={[styles.modalSubtitle, { color: theme.textSecondary }]}>Daily Bible Reading</Text>
                 </View>
                 <Pressable onPress={() => { setSelectedDate(null); setSelectedReading(null); }}>
                   <Feather name="x" size={22} color={theme.textSecondary} />
@@ -563,7 +563,7 @@ export default function CalendarScreen() {
   const PICKER_ITEMS: { id: Tab; label: string; desc: string; icon: string; color: string }[] = [
     { id: "streak",  label: "Streak Tracker",              desc: "See your daily check-in streak and longest run",           icon: "zap",      color: "#f97316" },
     { id: "journal", label: "Journal Tracker",             desc: "Browse days you've written and re-read past entries",      icon: "book-open", color: theme.tint },
-    { id: "bible",   label: "Daily Bible Reading Tracker", desc: "Follow the 365-day plan from Genesis to Revelation",       icon: "book",     color: "#10b981" },
+    { id: "bible",   label: "Daily Bible Reading", desc: "Follow the 365-day plan from Genesis to Revelation",       icon: "book",     color: "#10b981" },
   ];
 
   return (

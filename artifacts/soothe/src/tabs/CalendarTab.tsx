@@ -18,7 +18,7 @@ type Tab = "streak" | "journal" | "bible";
 const TABS: { id: Tab; label: string; icon: React.ReactNode; desc: string; color: string }[] = [
   { id: "streak",  label: "Streak Tracker",              icon: <Flame  className="w-6 h-6" />, desc: "See your daily check-in streak and longest run",            color: "text-orange-500" },
   { id: "journal", label: "Journal Tracker",             icon: <BookOpen className="w-6 h-6" />, desc: "Browse days you've written and re-read past entries",     color: "text-primary" },
-  { id: "bible",   label: "Daily Bible Reading Tracker", icon: <CalendarIcon className="w-6 h-6" />, desc: "Follow the 365-day plan from Genesis to Revelation", color: "text-emerald-500" },
+  { id: "bible",   label: "Daily Bible Reading", icon: <CalendarIcon className="w-6 h-6" />, desc: "Follow the 365-day plan from Genesis to Revelation", color: "text-emerald-500" },
 ];
 
 function MonthNav({
@@ -339,7 +339,7 @@ function BibleCalendar() {
           >
             <div className="flex justify-between items-start mb-3">
               <div>
-                <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Daily Bible Reading Tracker</p>
+                <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Daily Bible Reading</p>
                 <p className="font-semibold text-foreground mt-0.5">Day {selectedReading.day} of 365</p>
               </div>
               <button onClick={() => { setSelectedDate(null); setSelectedReading(null); }} className="p-1.5 rounded-full hover:bg-secondary mt-0.5">
