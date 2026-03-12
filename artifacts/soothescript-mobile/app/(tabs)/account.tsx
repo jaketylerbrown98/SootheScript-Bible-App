@@ -5,8 +5,9 @@ import { LinearGradient } from "expo-linear-gradient";
 import * as Linking from "expo-linking";
 import React, { useState, useEffect, useRef } from "react";
 import {
+  ActivityIndicator,
   Alert,
-  AppState,
+  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -21,6 +22,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Colors from "@/constants/colors";
 import { useAppContext, type BibleTranslation } from "@/context/AppContext";
 import { useAuth } from "@/context/AuthContext";
+import { useSubscription } from "@/lib/revenuecat";
 
 const TRANSLATIONS: { value: BibleTranslation; label: string; full: string; premium: boolean }[] = [
   { value: "KJV", label: "KJV", full: "King James Version", premium: false },
@@ -99,7 +101,127 @@ function SectionCard({ children }: { children: React.ReactNode }) {
   );
 }
 
-const STRIPE_URL = "https://buy.stripe.com/fZu8wR64rbfCh0R7z9e3e03";
+function PurchaseModal({
+  visible,
+  onClose,
+}: {
+  visible: boolean;
+  onClose: () => void;
+}) {
+  const colorScheme = useColorScheme();
+  const isDark = colorScheme === "dark";
+  const theme = isDark ? Colors.dark : Colors.light;
+  const { offerings, purchase, restore, isPurchasing, isRestoring } = useSubscription();
+
+  const currentOffering = offerings?.current;
+  const pkg = currentOffering?.availablePackages[0];
+  const price = pkg?.product.priceString ?? "$4.99";
+
+  const handlePurchase = async () => {
+    if (!pkg) {
+      Alert.alert("Not available", "No subscription package found. Please try again.");
+      return;
+    }
+    try {
+      await purchase(pkg);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      onClose();
+    } catch (e: any) {
+      if (e?.userCancelled) return;
+      Alert.alert("Purchase Failed", e?.message ?? "Something went wrong. Please try again.");
+    }
+  };
+
+  const handleRestore = async () => {
+    try {
+      await restore();
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      Alert.alert("Restored", "Your purchases have been restored.", [
+        { text: "OK", onPress: onClose },
+      ]);
+    } catch (e: any) {
+      Alert.alert("Restore Failed", e?.message ?? "No purchases to restore.");
+    }
+  };
+
+  const isLoading = isPurchasing || isRestoring;
+
+  return (
+    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
+      <View style={[styles.modalContainer, { backgroundColor: theme.background }]}>
+        <Pressable onPress={onClose} style={styles.modalClose}>
+          <Feather name="x" size={22} color={theme.textSecondary} />
+        </Pressable>
+
+        <ScrollView contentContainerStyle={styles.modalContent} showsVerticalScrollIndicator={false}>
+          <LinearGradient
+            colors={["#6d28d9", "#7c3aed", "#8b5cf6"]}
+            style={styles.modalHeader}
+          >
+            <Feather name="star" size={40} color="#fff" />
+            <Text style={styles.modalTitle}>SootheScript Premium</Text>
+            <Text style={styles.modalSubtitle}>Soothe. Pray. Journal. Track.</Text>
+          </LinearGradient>
+
+          <View style={styles.featureList}>
+            {[
+              { icon: "book-open", text: "Access all 7 Bible translations" },
+              { icon: "edit-3", text: "Daily journaling" },
+              { icon: "shield-off", text: "Ad-free experience" },
+              { icon: "heart", text: "AI-powered personalized prayers" },
+              { icon: "trending-up", text: "Advanced streak tracking" },
+            ].map(({ icon, text }) => (
+              <View key={text} style={styles.featureRow}>
+                <View style={styles.featureIconWrap}>
+                  <Feather name={icon as any} size={16} color="#7c3aed" />
+                </View>
+                <Text style={[styles.featureText, { color: theme.text }]}>{text}</Text>
+              </View>
+            ))}
+          </View>
+
+          <Pressable
+            onPress={handlePurchase}
+            disabled={isLoading}
+            style={({ pressed }) => [styles.subscribeBtn, { opacity: pressed || isLoading ? 0.8 : 1 }]}
+          >
+            <LinearGradient
+              colors={["#6d28d9", "#8b5cf6"]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={styles.subscribeBtnGrad}
+            >
+              {isPurchasing ? (
+                <ActivityIndicator color="#fff" />
+              ) : (
+                <>
+                  <Text style={styles.subscribeBtnText}>Subscribe for {price}/mo</Text>
+                  <Text style={styles.subscribeBtnSub}>Cancel anytime in the App Store</Text>
+                </>
+              )}
+            </LinearGradient>
+          </Pressable>
+
+          <Pressable
+            onPress={handleRestore}
+            disabled={isLoading}
+            style={({ pressed }) => [styles.restoreBtn, { opacity: pressed || isLoading ? 0.6 : 1 }]}
+          >
+            {isRestoring ? (
+              <ActivityIndicator color={theme.textSecondary} size="small" />
+            ) : (
+              <Text style={[styles.restoreText, { color: theme.textSecondary }]}>Restore Purchases</Text>
+            )}
+          </Pressable>
+
+          <Text style={[styles.legalText, { color: theme.textSecondary }]}>
+            Subscription automatically renews monthly. Cancel anytime in your Apple ID settings.
+          </Text>
+        </ScrollView>
+      </View>
+    </Modal>
+  );
+}
 
 export default function AccountScreen() {
   const colorScheme = useColorScheme();
@@ -107,44 +229,19 @@ export default function AccountScreen() {
   const theme = isDark ? Colors.dark : Colors.light;
   const insets = useSafeAreaInsets();
 
-  const { user, isAuthenticated, isPremium, login, logout, refresh } = useAuth();
+  const { user, isAuthenticated, login, logout } = useAuth();
   const {
     bibleTranslation, setBibleTranslation,
     textSizeLarge, setTextSizeLarge,
     notificationsEnabled, setNotificationsEnabled,
   } = useAppContext();
+  const { isSubscribed, refetchCustomerInfo } = useSubscription();
 
   const [showTranslations, setShowTranslations] = useState(false);
-  const appStateRef = useRef(AppState.currentState);
-
-  // When the app comes back to the foreground (e.g. after paying on Stripe),
-  // refresh the auth/premium state so it reflects the webhook update.
-  useEffect(() => {
-    const sub = AppState.addEventListener("change", (nextState) => {
-      if (appStateRef.current.match(/inactive|background/) && nextState === "active") {
-        refresh();
-      }
-      appStateRef.current = nextState;
-    });
-    return () => sub.remove();
-  }, [refresh]);
+  const [showPurchaseModal, setShowPurchaseModal] = useState(false);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const botPad = Platform.OS === "web" ? 34 : 0;
-
-  const openStripe = (userId?: string) => {
-    const url = new URL(STRIPE_URL);
-    if (userId) url.searchParams.set("client_reference_id", userId);
-    Linking.openURL(url.toString());
-  };
-
-  const handleSubscribe = () => {
-    openStripe(user?.id);
-  };
-
-  const handleManage = () => {
-    openStripe(user?.id);
-  };
 
   const handleLogout = () => {
     Alert.alert("Sign Out", "Are you sure you want to sign out?", [
@@ -153,230 +250,249 @@ export default function AccountScreen() {
     ]);
   };
 
+  const handleManageSubscription = () => {
+    if (Platform.OS === "ios") {
+      Linking.openURL("https://apps.apple.com/account/subscriptions");
+    } else {
+      Linking.openURL("https://play.google.com/store/account/subscriptions");
+    }
+  };
+
   return (
-    <ScrollView
-      style={[styles.container, { backgroundColor: theme.background }]}
-      contentContainerStyle={{
-        paddingTop: topPad + 16,
-        paddingHorizontal: 20,
-        paddingBottom: botPad + 100,
-      }}
-      showsVerticalScrollIndicator={false}
-      contentInsetAdjustmentBehavior="automatic"
-    >
-      {/* Profile */}
-      {isAuthenticated ? (
-        <View style={[styles.profileCard, { backgroundColor: theme.surface, borderColor: theme.cardBorder }]}>
-          <LinearGradient
-            colors={["#7c3aed", "#6d28d9"]}
-            style={styles.avatar}
-          >
-            <Text style={styles.avatarInitial}>
-              {user?.firstName?.[0]?.toUpperCase() ?? user?.email?.[0]?.toUpperCase() ?? "U"}
-            </Text>
-          </LinearGradient>
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.profileName, { color: theme.text }]}>
-              {[user?.firstName, user?.lastName].filter(Boolean).join(" ") || "User"}
-            </Text>
-            {user?.email && (
-              <Text style={[styles.profileEmail, { color: theme.textSecondary }]}>{user.email}</Text>
-            )}
-            {isPremium && (
-              <View style={styles.premiumBadge}>
-                <Feather name="star" size={10} color="#7c3aed" />
-                <Text style={styles.premiumBadgeText}>Premium</Text>
-              </View>
-            )}
-          </View>
-        </View>
-      ) : (
-        <Pressable
-          onPress={login}
-          style={({ pressed }) => [
-            styles.signInCard,
-            { backgroundColor: theme.tint, opacity: pressed ? 0.85 : 1 },
-          ]}
-        >
-          <Feather name="user" size={20} color="#fff" />
-          <Text style={styles.signInText}>Sign In to Access All Features</Text>
-          <Feather name="chevron-right" size={16} color="rgba(255,255,255,0.7)" />
-        </Pressable>
-      )}
-
-      {/* Premium */}
-      {isAuthenticated && !isPremium && (
-        <>
-          <SectionHeader title="Premium" />
-          <Pressable onPress={handleSubscribe} style={({ pressed }) => [{ opacity: pressed ? 0.9 : 1 }]}>
+    <>
+      <ScrollView
+        style={[styles.container, { backgroundColor: theme.background }]}
+        contentContainerStyle={{
+          paddingTop: topPad + 16,
+          paddingHorizontal: 20,
+          paddingBottom: botPad + 100,
+        }}
+        showsVerticalScrollIndicator={false}
+        contentInsetAdjustmentBehavior="automatic"
+      >
+        {/* Profile */}
+        {isAuthenticated ? (
+          <View style={[styles.profileCard, { backgroundColor: theme.surface, borderColor: theme.cardBorder }]}>
             <LinearGradient
-              colors={["#6d28d9", "#7c3aed", "#8b5cf6"]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={styles.premiumCard}
+              colors={["#7c3aed", "#6d28d9"]}
+              style={styles.avatar}
             >
-              <View style={styles.premiumCardContent}>
-                <View>
-                  <Text style={styles.premiumCardTitle}>Unlock SootheScript Premium</Text>
-                  <Text style={styles.premiumCardSub}>Journal, translations, ad-free · $5/mo</Text>
-                </View>
-                <View style={styles.premiumCardBtn}>
-                  <Text style={styles.premiumCardBtnText}>Subscribe</Text>
-                </View>
-              </View>
-              <View style={styles.premiumFeatures}>
-                {["Daily journaling", "7 translations", "Ad-free"].map((f) => (
-                  <View key={f} style={styles.premiumFeature}>
-                    <Feather name="check" size={11} color="rgba(255,255,255,0.9)" />
-                    <Text style={styles.premiumFeatureText}>{f}</Text>
-                  </View>
-                ))}
-              </View>
+              <Text style={styles.avatarInitial}>
+                {user?.firstName?.[0]?.toUpperCase() ?? user?.email?.[0]?.toUpperCase() ?? "U"}
+              </Text>
             </LinearGradient>
-          </Pressable>
-          <Pressable onPress={() => refresh()} style={styles.alreadySubBtn}>
-            <Text style={[styles.alreadySubText, { color: theme.textSecondary }]}>Already subscribed? Tap to refresh</Text>
-          </Pressable>
-        </>
-      )}
-
-      {isPremium && (
-        <>
-          <SectionHeader title="Subscription" />
-          <SectionCard>
-            <SettingRow
-              icon="star"
-              iconBg="#7c3aed"
-              label="Premium Active"
-              sublabel="Manage or cancel your subscription"
-              onPress={handleManage}
-            />
-          </SectionCard>
-        </>
-      )}
-
-      {/* Bible Translation */}
-      <SectionHeader title="Bible Translation" />
-      <SectionCard>
-        <SettingRow
-          icon="book"
-          iconBg="#6d28d9"
-          label="Translation"
-          sublabel={TRANSLATIONS.find((t) => t.value === bibleTranslation)?.full}
-          onPress={() => setShowTranslations(!showTranslations)}
-          right={
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-              <Text style={[styles.translationLabel, { color: theme.tint }]}>{bibleTranslation}</Text>
-              <Feather name={showTranslations ? "chevron-up" : "chevron-down"} size={16} color={theme.textSecondary} />
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.profileName, { color: theme.text }]}>
+                {[user?.firstName, user?.lastName].filter(Boolean).join(" ") || "User"}
+              </Text>
+              {user?.email && (
+                <Text style={[styles.profileEmail, { color: theme.textSecondary }]}>{user.email}</Text>
+              )}
+              {isSubscribed && (
+                <View style={styles.premiumBadge}>
+                  <Feather name="star" size={10} color="#7c3aed" />
+                  <Text style={styles.premiumBadgeText}>Premium</Text>
+                </View>
+              )}
             </View>
-          }
-        />
-        {showTranslations && (
+          </View>
+        ) : (
+          <Pressable
+            onPress={login}
+            style={({ pressed }) => [
+              styles.signInCard,
+              { backgroundColor: theme.tint, opacity: pressed ? 0.85 : 1 },
+            ]}
+          >
+            <Feather name="user" size={20} color="#fff" />
+            <Text style={styles.signInText}>Sign In to Access All Features</Text>
+            <Feather name="chevron-right" size={16} color="rgba(255,255,255,0.7)" />
+          </Pressable>
+        )}
+
+        {/* Premium upsell */}
+        {isAuthenticated && !isSubscribed && (
           <>
-            <Divider />
-            {TRANSLATIONS.map((t, i) => {
-              const isSelected = bibleTranslation === t.value;
-              const isLocked = t.premium && !isPremium;
-              return (
-                <React.Fragment key={t.value}>
-                  <Pressable
-                    onPress={() => {
-                      if (isLocked) {
-                        Alert.alert("Premium Required", "This translation requires a Premium subscription.");
-                        return;
-                      }
-                      Haptics.selectionAsync();
-                      setBibleTranslation(t.value);
-                    }}
-                    style={[styles.translationRow, isSelected && { backgroundColor: theme.surfaceSecondary }]}
-                  >
-                    <Text style={[styles.translationValue, { color: theme.text }]}>{t.label}</Text>
-                    <Text style={[styles.translationFull, { color: theme.textSecondary }]}>{t.full}</Text>
-                    {isLocked ? (
-                      <Feather name="lock" size={14} color={theme.textSecondary} />
-                    ) : isSelected ? (
-                      <Feather name="check" size={16} color={theme.tint} />
-                    ) : null}
-                  </Pressable>
-                  {i < TRANSLATIONS.length - 1 && <Divider />}
-                </React.Fragment>
-              );
-            })}
+            <SectionHeader title="Premium" />
+            <Pressable
+              onPress={() => setShowPurchaseModal(true)}
+              style={({ pressed }) => [{ opacity: pressed ? 0.9 : 1 }]}
+            >
+              <LinearGradient
+                colors={["#6d28d9", "#7c3aed", "#8b5cf6"]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={styles.premiumCard}
+              >
+                <View style={styles.premiumCardContent}>
+                  <View>
+                    <Text style={styles.premiumCardTitle}>Unlock SootheScript Premium</Text>
+                    <Text style={styles.premiumCardSub}>Journal, translations, ad-free · $4.99/mo</Text>
+                  </View>
+                  <View style={styles.premiumCardBtn}>
+                    <Text style={styles.premiumCardBtnText}>Subscribe</Text>
+                  </View>
+                </View>
+                <View style={styles.premiumFeatures}>
+                  {["Daily journaling", "7 translations", "Ad-free"].map((f) => (
+                    <View key={f} style={styles.premiumFeature}>
+                      <Feather name="check" size={11} color="rgba(255,255,255,0.9)" />
+                      <Text style={styles.premiumFeatureText}>{f}</Text>
+                    </View>
+                  ))}
+                </View>
+              </LinearGradient>
+            </Pressable>
+            <Pressable onPress={() => refetchCustomerInfo()} style={styles.alreadySubBtn}>
+              <Text style={[styles.alreadySubText, { color: theme.textSecondary }]}>Already subscribed? Tap to refresh</Text>
+            </Pressable>
           </>
         )}
-      </SectionCard>
 
-      {/* Preferences */}
-      <SectionHeader title="Preferences" />
-      <SectionCard>
-        <SettingRow
-          icon="bell"
-          iconBg="#f59e0b"
-          label="Daily Reminders"
-          sublabel="Get prompted to check in daily"
-          right={
-            <Switch
-              value={notificationsEnabled}
-              onValueChange={(v) => { Haptics.selectionAsync(); setNotificationsEnabled(v); }}
-              trackColor={{ false: "#ccc", true: Colors.primary + "70" }}
-              thumbColor={notificationsEnabled ? Colors.primary : "#f4f3f4"}
-            />
-          }
-        />
-        <Divider />
-        <SettingRow
-          icon="type"
-          iconBg="#3b82f6"
-          label="Large Text"
-          sublabel="Increase font size for readability"
-          right={
-            <Switch
-              value={textSizeLarge}
-              onValueChange={(v) => { Haptics.selectionAsync(); setTextSizeLarge(v); }}
-              trackColor={{ false: "#ccc", true: Colors.primary + "70" }}
-              thumbColor={textSizeLarge ? Colors.primary : "#f4f3f4"}
-            />
-          }
-        />
-      </SectionCard>
+        {/* Active subscription management */}
+        {isSubscribed && (
+          <>
+            <SectionHeader title="Subscription" />
+            <SectionCard>
+              <SettingRow
+                icon="star"
+                iconBg="#7c3aed"
+                label="Premium Active"
+                sublabel="Manage or cancel in the App Store"
+                onPress={handleManageSubscription}
+              />
+            </SectionCard>
+          </>
+        )}
 
-      {/* About */}
-      <SectionHeader title="About" />
-      <SectionCard>
-        <SettingRow
-          icon="info"
-          iconBg="#8b5cf6"
-          label="SootheScript"
-          sublabel="Version 1.0.0 · Bible-based emotional support"
-        />
-        <Divider />
-        <SettingRow
-          icon="shield"
-          iconBg="#10b981"
-          label="Privacy Policy"
-          onPress={() => Linking.openURL("https://soothescript.app/privacy")}
-        />
-      </SectionCard>
+        {/* Bible Translation */}
+        <SectionHeader title="Bible Translation" />
+        <SectionCard>
+          <SettingRow
+            icon="book"
+            iconBg="#6d28d9"
+            label="Translation"
+            sublabel={TRANSLATIONS.find((t) => t.value === bibleTranslation)?.full}
+            onPress={() => setShowTranslations(!showTranslations)}
+            right={
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                <Text style={[styles.translationLabel, { color: theme.tint }]}>{bibleTranslation}</Text>
+                <Feather name={showTranslations ? "chevron-up" : "chevron-down"} size={16} color={theme.textSecondary} />
+              </View>
+            }
+          />
+          {showTranslations && (
+            <>
+              <Divider />
+              {TRANSLATIONS.map((t, i) => {
+                const isSelected = bibleTranslation === t.value;
+                const isLocked = t.premium && !isSubscribed;
+                return (
+                  <React.Fragment key={t.value}>
+                    <Pressable
+                      onPress={() => {
+                        if (isLocked) {
+                          setShowPurchaseModal(true);
+                          return;
+                        }
+                        Haptics.selectionAsync();
+                        setBibleTranslation(t.value);
+                      }}
+                      style={[styles.translationRow, isSelected && { backgroundColor: theme.surfaceSecondary }]}
+                    >
+                      <Text style={[styles.translationValue, { color: theme.text }]}>{t.label}</Text>
+                      <Text style={[styles.translationFull, { color: theme.textSecondary }]}>{t.full}</Text>
+                      {isLocked ? (
+                        <Feather name="lock" size={14} color={theme.textSecondary} />
+                      ) : isSelected ? (
+                        <Feather name="check" size={16} color={theme.tint} />
+                      ) : null}
+                    </Pressable>
+                    {i < TRANSLATIONS.length - 1 && <Divider />}
+                  </React.Fragment>
+                );
+              })}
+            </>
+          )}
+        </SectionCard>
 
-      {/* Sign out */}
-      {isAuthenticated && (
-        <>
-          <SectionHeader title="Account" />
-          <SectionCard>
-            <SettingRow
-              icon="log-out"
-              iconBg="#ef4444"
-              label="Sign Out"
-              onPress={handleLogout}
-            />
-          </SectionCard>
-        </>
-      )}
+        {/* Preferences */}
+        <SectionHeader title="Preferences" />
+        <SectionCard>
+          <SettingRow
+            icon="bell"
+            iconBg="#f59e0b"
+            label="Daily Reminders"
+            sublabel="Get prompted to check in daily"
+            right={
+              <Switch
+                value={notificationsEnabled}
+                onValueChange={(v) => { Haptics.selectionAsync(); setNotificationsEnabled(v); }}
+                trackColor={{ false: "#ccc", true: Colors.primary + "70" }}
+                thumbColor={notificationsEnabled ? Colors.primary : "#f4f3f4"}
+              />
+            }
+          />
+          <Divider />
+          <SettingRow
+            icon="type"
+            iconBg="#3b82f6"
+            label="Large Text"
+            sublabel="Increase font size for readability"
+            right={
+              <Switch
+                value={textSizeLarge}
+                onValueChange={(v) => { Haptics.selectionAsync(); setTextSizeLarge(v); }}
+                trackColor={{ false: "#ccc", true: Colors.primary + "70" }}
+                thumbColor={textSizeLarge ? Colors.primary : "#f4f3f4"}
+              />
+            }
+          />
+        </SectionCard>
 
-      <Text style={[styles.motto, { color: theme.textSecondary }]}>
-        Soothe. Pray. Journal. Track.
-      </Text>
-    </ScrollView>
+        {/* About */}
+        <SectionHeader title="About" />
+        <SectionCard>
+          <SettingRow
+            icon="info"
+            iconBg="#8b5cf6"
+            label="SootheScript"
+            sublabel="Version 1.0.0 · Bible-based emotional support"
+          />
+          <Divider />
+          <SettingRow
+            icon="shield"
+            iconBg="#10b981"
+            label="Privacy Policy"
+            onPress={() => Linking.openURL("https://soothescriptbibleapp.com/privacy")}
+          />
+        </SectionCard>
+
+        {/* Sign out */}
+        {isAuthenticated && (
+          <>
+            <SectionHeader title="Account" />
+            <SectionCard>
+              <SettingRow
+                icon="log-out"
+                iconBg="#ef4444"
+                label="Sign Out"
+                onPress={handleLogout}
+              />
+            </SectionCard>
+          </>
+        )}
+
+        <Text style={[styles.motto, { color: theme.textSecondary }]}>
+          Soothe. Pray. Journal. Track.
+        </Text>
+      </ScrollView>
+
+      <PurchaseModal
+        visible={showPurchaseModal}
+        onClose={() => setShowPurchaseModal(false)}
+      />
+    </>
   );
 }
 
@@ -495,5 +611,47 @@ const styles = StyleSheet.create({
     letterSpacing: 2,
     marginTop: 28,
     marginBottom: 4,
+  },
+  modalContainer: { flex: 1 },
+  modalClose: {
+    position: "absolute",
+    top: 16,
+    right: 16,
+    zIndex: 10,
+    padding: 8,
+  },
+  modalContent: { paddingBottom: 40 },
+  modalHeader: {
+    paddingTop: 60,
+    paddingBottom: 36,
+    alignItems: "center",
+    gap: 12,
+  },
+  modalTitle: { fontFamily: "Inter_700Bold", fontSize: 26, color: "#fff" },
+  modalSubtitle: { fontFamily: "Inter_400Regular", fontSize: 14, color: "rgba(255,255,255,0.8)", letterSpacing: 1.5 },
+  featureList: { paddingHorizontal: 28, paddingVertical: 28, gap: 16 },
+  featureRow: { flexDirection: "row", alignItems: "center", gap: 14 },
+  featureIconWrap: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: "#f3e8ff",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  featureText: { fontFamily: "Inter_500Medium", fontSize: 15, flex: 1 },
+  subscribeBtn: { marginHorizontal: 24, borderRadius: 16, overflow: "hidden" },
+  subscribeBtnGrad: { paddingVertical: 18, alignItems: "center", gap: 4 },
+  subscribeBtnText: { fontFamily: "Inter_700Bold", fontSize: 17, color: "#fff" },
+  subscribeBtnSub: { fontFamily: "Inter_400Regular", fontSize: 12, color: "rgba(255,255,255,0.75)" },
+  restoreBtn: { marginTop: 16, alignItems: "center", paddingVertical: 10 },
+  restoreText: { fontFamily: "Inter_500Medium", fontSize: 14 },
+  legalText: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 11,
+    textAlign: "center",
+    paddingHorizontal: 32,
+    marginTop: 16,
+    lineHeight: 16,
   },
 });

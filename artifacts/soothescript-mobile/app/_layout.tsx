@@ -17,6 +17,9 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { AppProvider } from "@/context/AppContext";
 import { AuthProvider } from "@/context/AuthContext";
 import { authToken } from "@/lib/authToken";
+import { initializeRevenueCat, SubscriptionProvider } from "@/lib/revenuecat";
+
+initializeRevenueCat();
 
 SplashScreen.preventAutoHideAsync();
 
@@ -76,11 +79,13 @@ export default function RootLayout() {
         <QueryClientProvider client={queryClient}>
           <AppProvider>
             <AuthProvider>
-              <GestureHandlerRootView style={{ flex: 1 }}>
-                <KeyboardProvider>
-                  <RootLayoutNav />
-                </KeyboardProvider>
-              </GestureHandlerRootView>
+              <SubscriptionProvider>
+                <GestureHandlerRootView style={{ flex: 1 }}>
+                  <KeyboardProvider>
+                    <RootLayoutNav />
+                  </KeyboardProvider>
+                </GestureHandlerRootView>
+              </SubscriptionProvider>
             </AuthProvider>
           </AppProvider>
         </QueryClientProvider>

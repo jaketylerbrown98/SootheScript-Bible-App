@@ -145,13 +145,17 @@ Three AI-generated images in `artifacts/soothe/public/images/`:
 - If granted, schedules a daily reminder at 9:00 AM via service worker (`public/sw.js`)
 - No backend or VAPID keys needed — uses browser Notification API
 
-### Premium Subscription ($5/month via Stripe)
-- Journal tab is locked behind Premium paywall for all users
-- Stripe payment link: hardcoded in both web and mobile (with `client_reference_id=userId`)
-- Webhook at `/api/stripe/webhook` handles `checkout.session.completed`, `customer.subscription.deleted`
-- `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` set as Replit secrets
-- **Mobile**: `expo-linking` opens Stripe URL with `client_reference_id=userId`
-- **To activate**: Register `{deployed-domain}/api/stripe/webhook` in Stripe Dashboard
+### Premium Subscription (Apple/Google IAP via RevenueCat)
+- Mobile IAP is handled entirely through RevenueCat + `react-native-purchases`
+- Product: `premium_monthly` at $4.99/mo — entitlement: `premium`
+- RevenueCat project: `proj568580fe`; App Store app: `app45f57283b9`; Play Store app: `app5578d8da95`
+- Env vars: `EXPO_PUBLIC_REVENUECAT_TEST_API_KEY`, `EXPO_PUBLIC_REVENUECAT_IOS_API_KEY`, `EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY`
+- `initializeRevenueCat()` called in `_layout.tsx`; `SubscriptionProvider` wraps the app
+- `useSubscription()` hook (from `lib/revenuecat.tsx`) used in account screen and anywhere premium check is needed
+- `isSubscribed` is derived from RevenueCat entitlement `premium`
+- Purchase modal opens natively; restore purchases button included
+- **Web**: Stripe still handles web subscriptions (`/api/stripe/webhook`)
+- **Seed script**: `pnpm --filter @workspace/scripts exec tsx src/seedRevenueCat.ts`
 
 ### Mobile App (Expo)
 - previewPath: `/mobile/`
