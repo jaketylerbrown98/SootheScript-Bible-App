@@ -1,6 +1,7 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Sparkles, BookHeart, ShieldCheck, Star } from "lucide-react";
 import { useAuth } from "@workspace/replit-auth-web";
+import { useEffect, useRef } from "react";
 
 interface PremiumModalProps {
   open: boolean;
@@ -10,12 +11,40 @@ interface PremiumModalProps {
 const PAYMENT_LINK = "https://buy.stripe.com/fZu8wR64rbfCh0R7z9e3e03";
 
 export function PremiumModal({ open, onClose }: PremiumModalProps) {
-  const { user } = useAuth();
+  const { user, refresh } = useAuth();
+  const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  // When the modal is open, poll for premium every 5s so the moment the
+  // webhook fires the UI updates automatically (covers the new-tab flow).
+  useEffect(() => {
+    if (!open) {
+      if (pollRef.current) clearInterval(pollRef.current);
+      return;
+    }
+    pollRef.current = setInterval(() => {
+      refresh();
+    }, 5000);
+    return () => {
+      if (pollRef.current) clearInterval(pollRef.current);
+    };
+  }, [open, refresh]);
+
+  // Also refresh as soon as the tab regains focus after the user pays.
+  useEffect(() => {
+    if (!open) return;
+    const onFocus = () => refresh();
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") refresh();
+    });
+    return () => window.removeEventListener("focus", onFocus);
+  }, [open, refresh]);
 
   const handleSubscribe = () => {
     const url = new URL(PAYMENT_LINK);
     if (user?.id) url.searchParams.set("client_reference_id", user.id);
-    window.location.href = url.toString();
+    // Open in a new tab so the current session is never lost.
+    window.open(url.toString(), "_blank", "noopener");
   };
 
   return (
@@ -81,8 +110,14 @@ export function PremiumModal({ open, onClose }: PremiumModalProps) {
                 Cancel anytime · Secure payment via Stripe
               </p>
               <button
-                onClick={onClose}
+                onClick={() => refresh()}
                 className="w-full mt-2 py-2.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
+              >
+                Already subscribed? Tap to refresh
+              </button>
+              <button
+                onClick={onClose}
+                className="w-full py-2 text-xs text-muted-foreground/60 hover:text-muted-foreground transition-colors"
               >
                 Maybe later
               </button>

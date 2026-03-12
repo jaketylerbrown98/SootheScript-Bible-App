@@ -110,7 +110,7 @@ export function AccountTab() {
   const [showPremium, setShowPremium] = useState(false);
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
 
-  const { data: premiumData } = useGetUserPremiumStatus({
+  const { data: premiumData, refetch: refetchPremium } = useGetUserPremiumStatus({
     query: { enabled: isAuthenticated }
   });
   const { data: streakData } = useGetUserStreak({
@@ -140,6 +140,16 @@ export function AccountTab() {
   })();
 
   // If premium lapses while a non-KJV translation is selected, reset to KJV
+  // Refresh premium status when the user returns to this tab after paying.
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === "visible") refetchPremium();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", () => refetchPremium());
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [refetchPremium]);
+
   useEffect(() => {
     if (!isPremium && bibleTranslation !== "KJV") {
       setBibleTranslation("KJV");
@@ -339,19 +349,27 @@ export function AccountTab() {
                   )}
                 </div>
               ) : (
-                <button
-                  onClick={() => setShowPremium(true)}
-                  className="w-full flex items-center gap-3 p-4 hover:bg-muted/40 transition-colors"
-                >
-                  <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-yellow-400 to-orange-400 flex items-center justify-center flex-shrink-0">
-                    <Star className="w-[18px] h-[18px] text-white" />
-                  </div>
-                  <div className="flex-1 text-left">
-                    <p className="text-sm font-semibold text-foreground">Upgrade to Premium</p>
-                    <p className="text-xs text-muted-foreground">Journal, ad-free & more · $5/month</p>
-                  </div>
-                  <ChevronRight className="w-4 h-4 text-muted-foreground flex-shrink-0" />
-                </button>
+                <>
+                  <button
+                    onClick={() => setShowPremium(true)}
+                    className="w-full flex items-center gap-3 p-4 hover:bg-muted/40 transition-colors"
+                  >
+                    <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-yellow-400 to-orange-400 flex items-center justify-center flex-shrink-0">
+                      <Star className="w-[18px] h-[18px] text-white" />
+                    </div>
+                    <div className="flex-1 text-left">
+                      <p className="text-sm font-semibold text-foreground">Upgrade to Premium</p>
+                      <p className="text-xs text-muted-foreground">Journal, ad-free & more · $5/month</p>
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+                  </button>
+                  <button
+                    onClick={() => refetchPremium()}
+                    className="w-full py-2 text-xs text-muted-foreground hover:text-foreground transition-colors border-t border-border/40"
+                  >
+                    Already subscribed? Tap to refresh
+                  </button>
+                </>
               )}
             </SectionCard>
           </div>

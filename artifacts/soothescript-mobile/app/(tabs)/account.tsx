@@ -3,9 +3,10 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Linking from "expo-linking";
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   Alert,
+  AppState,
   Platform,
   Pressable,
   ScrollView,
@@ -114,6 +115,19 @@ export default function AccountScreen() {
   } = useAppContext();
 
   const [showTranslations, setShowTranslations] = useState(false);
+  const appStateRef = useRef(AppState.currentState);
+
+  // When the app comes back to the foreground (e.g. after paying on Stripe),
+  // refresh the auth/premium state so it reflects the webhook update.
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (nextState) => {
+      if (appStateRef.current.match(/inactive|background/) && nextState === "active") {
+        refresh();
+      }
+      appStateRef.current = nextState;
+    });
+    return () => sub.remove();
+  }, [refresh]);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const botPad = Platform.OS === "web" ? 34 : 0;
@@ -219,6 +233,9 @@ export default function AccountScreen() {
                 ))}
               </View>
             </LinearGradient>
+          </Pressable>
+          <Pressable onPress={() => refresh()} style={styles.alreadySubBtn}>
+            <Text style={[styles.alreadySubText, { color: theme.textSecondary }]}>Already subscribed? Tap to refresh</Text>
           </Pressable>
         </>
       )}
@@ -439,6 +456,8 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   premiumCardBtnText: { fontFamily: "Inter_700Bold", fontSize: 13, color: "#fff" },
+  alreadySubBtn: { paddingVertical: 12, alignItems: "center" },
+  alreadySubText: { fontFamily: "Inter_400Regular", fontSize: 12 },
   premiumFeatures: { flexDirection: "row", gap: 14 },
   premiumFeature: { flexDirection: "row", alignItems: "center", gap: 5 },
   premiumFeatureText: { fontFamily: "Inter_500Medium", fontSize: 12, color: "rgba(255,255,255,0.9)" },
