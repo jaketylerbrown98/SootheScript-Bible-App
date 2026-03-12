@@ -5,6 +5,34 @@ import { eq } from "drizzle-orm";
 
 const router: IRouter = Router();
 
+// ─── Helper: get Stripe client ────────────────────────────────────────────────
+function getStripe() {
+  const key = process.env["STRIPE_SECRET_KEY"];
+  if (!key) throw new Error("STRIPE_SECRET_KEY not set");
+  return new Stripe(key);
+}
+
+// ─── Helper: look up user by stripeCustomerId ─────────────────────────────────
+async function findUserByCustomerId(customerId: string) {
+  const [user] = await db
+    .select()
+    .from(usersTable)
+    .where(eq(usersTable.stripeCustomerId, customerId))
+    .limit(1);
+  return user ?? null;
+}
+
+// ─── Helper: get period end from a Stripe subscription ───────────────────────
+async function getPeriodEnd(stripe: Stripe, subscriptionId: string): Promise<Date | null> {
+  try {
+    const sub = await stripe.subscriptions.retrieve(subscriptionId);
+    return new Date(sub.current_period_end * 1000);
+  } catch {
+    return null;
+  }
+}
+
+// ─── Webhook handler ──────────────────────────────────────────────────────────
 router.post(
   "/stripe/webhook",
   express.raw({ type: "application/json" }),
@@ -31,32 +59,79 @@ router.post(
     }
 
     try {
+      // ── Initial checkout completion ─────────────────────────────────────────
       if (event.type === "checkout.session.completed") {
         const session = event.data.object as Stripe.Checkout.Session;
         const userId = session.client_reference_id;
-        const stripeCustomerId = session.customer as string | null;
+        const customerId = session.customer as string | null;
 
         if (!userId) {
-          console.warn("checkout.session.completed: missing client_reference_id — user ID not passed");
+          console.warn("checkout.session.completed: missing client_reference_id");
           res.json({ received: true });
           return;
         }
 
-        const subscriptionEndsAt = new Date();
-        subscriptionEndsAt.setMonth(subscriptionEndsAt.getMonth() + 1);
+        // Try to get the real period end from the subscription
+        let subscriptionEndsAt: Date = new Date();
+        subscriptionEndsAt.setMonth(subscriptionEndsAt.getMonth() + 1); // fallback
+
+        if (session.subscription) {
+          const periodEnd = await getPeriodEnd(stripe, session.subscription as string);
+          if (periodEnd) subscriptionEndsAt = periodEnd;
+        }
 
         await db
           .update(usersTable)
           .set({
             isPremium: true,
             subscriptionEndsAt,
-            ...(stripeCustomerId ? { stripeCustomerId } : {}),
+            ...(customerId ? { stripeCustomerId: customerId } : {}),
           })
           .where(eq(usersTable.id, userId));
 
-        console.log(`✓ User ${userId} marked as premium until ${subscriptionEndsAt.toISOString()} (customerId: ${stripeCustomerId})`);
+        console.log(`✓ checkout: user ${userId} premium until ${subscriptionEndsAt.toISOString()}`);
       }
 
+      // ── Subscription created (catches any checkout.session race) ────────────
+      if (event.type === "customer.subscription.created") {
+        const sub = event.data.object as Stripe.Subscription;
+        const customerId = sub.customer as string;
+        const subscriptionEndsAt = new Date(sub.current_period_end * 1000);
+
+        const user = await findUserByCustomerId(customerId);
+        if (user) {
+          await db
+            .update(usersTable)
+            .set({ isPremium: true, subscriptionEndsAt })
+            .where(eq(usersTable.id, user.id));
+          console.log(`✓ subscription.created: user ${user.id} premium until ${subscriptionEndsAt.toISOString()}`);
+        } else {
+          console.warn(`subscription.created: no user found for customerId ${customerId}`);
+        }
+      }
+
+      // ── Successful invoice payment = subscription renewed ───────────────────
+      if (event.type === "invoice.paid") {
+        const invoice = event.data.object as Stripe.Invoice;
+        const customerId = invoice.customer as string;
+
+        // Only process recurring subscription invoices (billing_reason = 'subscription_cycle')
+        if (invoice.billing_reason !== "subscription_create" && invoice.subscription) {
+          const periodEnd = await getPeriodEnd(stripe, invoice.subscription as string);
+          if (periodEnd) {
+            const user = await findUserByCustomerId(customerId);
+            if (user) {
+              await db
+                .update(usersTable)
+                .set({ isPremium: true, subscriptionEndsAt: periodEnd })
+                .where(eq(usersTable.id, user.id));
+              console.log(`✓ invoice.paid: user ${user.id} premium extended to ${periodEnd.toISOString()}`);
+            }
+          }
+        }
+      }
+
+      // ── Cancellation / lapse ────────────────────────────────────────────────
       if (
         event.type === "customer.subscription.deleted" ||
         (event.type === "customer.subscription.updated" &&
@@ -64,23 +139,18 @@ router.post(
             (event.data.object as Stripe.Subscription).status
           ))
       ) {
-        const subscription = event.data.object as Stripe.Subscription;
-        const customerId = subscription.customer as string;
+        const sub = event.data.object as Stripe.Subscription;
+        const customerId = sub.customer as string;
 
-        const [user] = await db
-          .select()
-          .from(usersTable)
-          .where(eq(usersTable.stripeCustomerId, customerId))
-          .limit(1);
-
+        const user = await findUserByCustomerId(customerId);
         if (user) {
           await db
             .update(usersTable)
             .set({ isPremium: false, subscriptionEndsAt: null })
             .where(eq(usersTable.id, user.id));
-          console.log(`✓ User ${user.id} premium revoked (customerId: ${customerId}, status: ${(event.data.object as Stripe.Subscription).status})`);
+          console.log(`✓ subscription cancelled: user ${user.id} (status: ${sub.status})`);
         } else {
-          console.warn(`Cancellation webhook: no user found with stripeCustomerId ${customerId}`);
+          console.warn(`cancellation: no user found for customerId ${customerId}`);
         }
       }
     } catch (err) {
