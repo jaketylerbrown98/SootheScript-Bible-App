@@ -8,6 +8,7 @@ import {
   startOfMonth,
   subMonths,
 } from "date-fns";
+import * as Linking from "expo-linking";
 import React, { useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -433,7 +434,7 @@ export default function CalendarScreen() {
   const theme = isDark ? Colors.dark : Colors.light;
   const insets = useSafeAreaInsets();
 
-  const { isAuthenticated, login } = useAuth();
+  const { isAuthenticated, login, isPremium, user } = useAuth();
   const [activeTab, setActiveTab] = useState<Tab | null>(null);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
@@ -502,25 +503,36 @@ export default function CalendarScreen() {
               <Text style={[styles.pickerSubtitle, { color: theme.textSecondary }]}>Choose a calendar to view</Text>
             </View>
             <View style={{ gap: 12 }}>
-              {PICKER_ITEMS.map((item) => (
-                <Pressable
-                  key={item.id}
-                  onPress={() => setActiveTab(item.id)}
-                  style={({ pressed }) => [
-                    styles.pickerCard,
-                    { backgroundColor: theme.surface, borderColor: theme.cardBorder, opacity: pressed ? 0.85 : 1 },
-                  ]}
-                >
-                  <View style={[styles.pickerIcon, { backgroundColor: item.color + "18" }]}>
-                    <Feather name={item.icon as any} size={22} color={item.color} />
-                  </View>
-                  <View style={{ flex: 1, gap: 3 }}>
-                    <Text style={[styles.pickerCardTitle, { color: theme.text }]}>{item.label}</Text>
-                    <Text style={[styles.pickerCardDesc, { color: theme.textSecondary }]}>{item.desc}</Text>
-                  </View>
-                  <Feather name="chevron-right" size={18} color={theme.textSecondary} />
-                </Pressable>
-              ))}
+              {PICKER_ITEMS.map((item) => {
+                const isBibleLocked = item.id === "bible" && !isPremium;
+                return (
+                  <Pressable
+                    key={item.id}
+                    onPress={() => setActiveTab(item.id)}
+                    style={({ pressed }) => [
+                      styles.pickerCard,
+                      { backgroundColor: theme.surface, borderColor: theme.cardBorder, opacity: pressed ? 0.85 : 1 },
+                    ]}
+                  >
+                    <View style={[styles.pickerIcon, { backgroundColor: item.color + "18" }]}>
+                      <Feather name={item.icon as any} size={22} color={item.color} />
+                    </View>
+                    <View style={{ flex: 1, gap: 3 }}>
+                      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                        <Text style={[styles.pickerCardTitle, { color: theme.text }]}>{item.label}</Text>
+                        {isBibleLocked && (
+                          <View style={styles.premiumBadge}>
+                            <Feather name="lock" size={9} color={theme.tint} />
+                            <Text style={[styles.premiumBadgeText, { color: theme.tint }]}>Premium</Text>
+                          </View>
+                        )}
+                      </View>
+                      <Text style={[styles.pickerCardDesc, { color: theme.textSecondary }]}>{item.desc}</Text>
+                    </View>
+                    <Feather name={isBibleLocked ? "lock" : "chevron-right"} size={18} color={isBibleLocked ? theme.tint + "80" : theme.textSecondary} />
+                  </Pressable>
+                );
+              })}
             </View>
           </View>
         )}
@@ -530,7 +542,28 @@ export default function CalendarScreen() {
           <View style={{ marginTop: 16 }}>
             {activeTab === "streak"  && <StreakTab  streakData={streakData} theme={theme} />}
             {activeTab === "journal" && <JournalTab journalData={journalData} theme={theme} insets={insets} />}
-            {activeTab === "bible"   && <BibleTab theme={theme} insets={insets} />}
+            {activeTab === "bible" && !isPremium && (
+              <View style={[styles.premiumGate, { backgroundColor: theme.surface, borderColor: theme.cardBorder }]}>
+                <View style={styles.premiumGateIcon}>
+                  <Feather name="lock" size={28} color={theme.tint} />
+                </View>
+                <Text style={[styles.premiumGateTitle, { color: theme.text }]}>Premium Feature</Text>
+                <Text style={[styles.premiumGateDesc, { color: theme.textSecondary }]}>
+                  The 365-day Bible reading plan is available to SootheScript Premium members.
+                </Text>
+                <Pressable
+                  onPress={() => {
+                    const url = new URL("https://buy.stripe.com/fZu8wR64rbfCh0R7z9e3e03");
+                    if (user?.id) url.searchParams.set("client_reference_id", user.id);
+                    Linking.openURL(url.toString());
+                  }}
+                  style={({ pressed }) => [styles.premiumGateBtn, { backgroundColor: theme.tint, opacity: pressed ? 0.85 : 1 }]}
+                >
+                  <Text style={styles.premiumGateBtnText}>Unlock Premium · $5/mo</Text>
+                </Pressable>
+              </View>
+            )}
+            {activeTab === "bible" && isPremium && <BibleTab theme={theme} insets={insets} />}
           </View>
         )}
       </ScrollView>
@@ -581,6 +614,14 @@ const styles = StyleSheet.create({
   pickerIcon: { width: 52, height: 52, borderRadius: 16, alignItems: "center", justifyContent: "center" },
   pickerCardTitle: { fontFamily: "Inter_700Bold", fontSize: 14 },
   pickerCardDesc: { fontFamily: "Inter_400Regular", fontSize: 12, lineHeight: 17 },
+  premiumBadge: { flexDirection: "row", alignItems: "center", gap: 3, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 20, backgroundColor: "rgba(124,58,237,0.1)" },
+  premiumBadgeText: { fontFamily: "Inter_700Bold", fontSize: 9, letterSpacing: 0.5, textTransform: "uppercase" },
+  premiumGate: { borderRadius: 20, borderWidth: 1, padding: 28, alignItems: "center", gap: 14, marginTop: 8 },
+  premiumGateIcon: { width: 64, height: 64, borderRadius: 20, backgroundColor: "rgba(124,58,237,0.1)", alignItems: "center", justifyContent: "center", marginBottom: 4 },
+  premiumGateTitle: { fontFamily: "Inter_700Bold", fontSize: 20, textAlign: "center" },
+  premiumGateDesc: { fontFamily: "Inter_400Regular", fontSize: 14, textAlign: "center", lineHeight: 20 },
+  premiumGateBtn: { paddingHorizontal: 32, paddingVertical: 14, borderRadius: 16, marginTop: 4 },
+  premiumGateBtnText: { fontFamily: "Inter_700Bold", fontSize: 15, color: "#fff" },
   modalOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "flex-end" },
   modalSheet: { borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20 },
   modalHandle: { width: 36, height: 4, borderRadius: 2, alignSelf: "center", marginBottom: 16 },

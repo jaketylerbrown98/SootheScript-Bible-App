@@ -5,9 +5,10 @@ import {
 } from "date-fns";
 import { useAuth } from "@workspace/replit-auth-web";
 import { useGetUserStreak, useListJournalEntries, useGetJournalEntryByDate } from "@workspace/api-client-react";
-import { ChevronLeft, ChevronRight, Flame, Trophy, Calendar as CalendarIcon, BookOpen, Loader2, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Flame, Trophy, Calendar as CalendarIcon, BookOpen, Loader2, X, Lock } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { AdBanner } from "@/components/AdBanner";
+import { PremiumModal } from "@/components/PremiumModal";
 import { useIsPremium } from "@/hooks/use-premium";
 import { getReadingForDate, getReadingForDay, getDayOfYear, type DailyReading } from "@/data/bibleReadingPlan";
 
@@ -311,6 +312,7 @@ export function CalendarTab() {
   const { isAuthenticated, login } = useAuth();
   const isPremium = useIsPremium();
   const [activeTab, setActiveTab] = useState<Tab | null>(null);
+  const [showPremiumModal, setShowPremiumModal] = useState(false);
 
   const { data: streakData } = useGetUserStreak({ query: { enabled: isAuthenticated } });
   const { data: journalData } = useListJournalEntries({ query: { enabled: isAuthenticated } });
@@ -366,22 +368,34 @@ export function CalendarTab() {
               <p className="text-sm text-muted-foreground">Choose a calendar to view</p>
             </div>
             <div className="space-y-3">
-              {TABS.map((t) => (
-                <button
-                  key={t.id}
-                  onClick={() => setActiveTab(t.id)}
-                  className="w-full glass-card rounded-2xl p-5 flex items-center gap-4 text-left hover:scale-[1.01] active:scale-[0.99] transition-all shadow-sm hover:shadow-md"
-                >
-                  <div className={`w-12 h-12 rounded-2xl flex items-center justify-center bg-secondary shrink-0 ${t.color}`}>
-                    {t.icon}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="font-semibold text-foreground text-sm">{t.label}</p>
-                    <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">{t.desc}</p>
-                  </div>
-                  <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0" />
-                </button>
-              ))}
+              {TABS.map((t) => {
+                const isBibleLocked = t.id === "bible" && !isPremium;
+                return (
+                  <button
+                    key={t.id}
+                    onClick={() => isBibleLocked ? setShowPremiumModal(true) : setActiveTab(t.id)}
+                    className="w-full glass-card rounded-2xl p-5 flex items-center gap-4 text-left hover:scale-[1.01] active:scale-[0.99] transition-all shadow-sm hover:shadow-md"
+                  >
+                    <div className={`w-12 h-12 rounded-2xl flex items-center justify-center bg-secondary shrink-0 ${t.color}`}>
+                      {t.icon}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2">
+                        <p className="font-semibold text-foreground text-sm">{t.label}</p>
+                        {isBibleLocked && (
+                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide bg-primary/10 text-primary px-2 py-0.5 rounded-full">
+                            <Lock className="w-2.5 h-2.5" /> Premium
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">{t.desc}</p>
+                    </div>
+                    {isBibleLocked
+                      ? <Lock className="w-5 h-5 text-primary/40 shrink-0" />
+                      : <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0" />}
+                  </button>
+                );
+              })}
             </div>
           </motion.div>
         </AnimatePresence>
@@ -405,6 +419,8 @@ export function CalendarTab() {
       </AnimatePresence>
 
       {!isPremium && <AdBanner className="py-2 px-4 mt-6" />}
+
+      <PremiumModal open={showPremiumModal} onClose={() => setShowPremiumModal(false)} />
     </div>
   );
 }
