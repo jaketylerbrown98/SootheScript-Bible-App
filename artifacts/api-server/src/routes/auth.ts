@@ -90,6 +90,21 @@ router.get("/auth/user", (req: Request, res: Response) => {
   );
 });
 
+// Mobile-only: returns the session ID as a Bearer token so the app can
+// persist it in AsyncStorage and avoid relying on cookies across app launches.
+router.get("/auth/session-token", (req: Request, res: Response) => {
+  if (!req.isAuthenticated()) {
+    res.status(401).json({ error: "Not authenticated" });
+    return;
+  }
+  const sid = getSessionId(req);
+  if (!sid) {
+    res.status(401).json({ error: "No session" });
+    return;
+  }
+  res.json({ token: sid });
+});
+
 router.get("/login", async (req: Request, res: Response) => {
   const config = await getOidcConfig();
   const callbackUrl = `${getOrigin(req)}/api/callback`;

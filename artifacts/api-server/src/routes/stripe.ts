@@ -34,6 +34,7 @@ router.post(
       if (event.type === "checkout.session.completed") {
         const session = event.data.object as Stripe.Checkout.Session;
         const userId = session.client_reference_id;
+        const stripeCustomerId = session.customer as string | null;
 
         if (!userId) {
           console.warn("checkout.session.completed: missing client_reference_id — user ID not passed");
@@ -46,10 +47,14 @@ router.post(
 
         await db
           .update(usersTable)
-          .set({ isPremium: true, subscriptionEndsAt })
+          .set({
+            isPremium: true,
+            subscriptionEndsAt,
+            ...(stripeCustomerId ? { stripeCustomerId } : {}),
+          })
           .where(eq(usersTable.id, userId));
 
-        console.log(`✓ User ${userId} marked as premium until ${subscriptionEndsAt.toISOString()}`);
+        console.log(`✓ User ${userId} marked as premium until ${subscriptionEndsAt.toISOString()} (customerId: ${stripeCustomerId})`);
       }
 
       if (
@@ -61,15 +66,21 @@ router.post(
       ) {
         const subscription = event.data.object as Stripe.Subscription;
         const customerId = subscription.customer as string;
-        const customer = (await stripe.customers.retrieve(customerId)) as Stripe.Customer;
-        const userId = customer.metadata?.userId;
 
-        if (userId) {
+        const [user] = await db
+          .select()
+          .from(usersTable)
+          .where(eq(usersTable.stripeCustomerId, customerId))
+          .limit(1);
+
+        if (user) {
           await db
             .update(usersTable)
             .set({ isPremium: false, subscriptionEndsAt: null })
-            .where(eq(usersTable.id, userId));
-          console.log(`✓ User ${userId} premium revoked (status: ${subscription.status})`);
+            .where(eq(usersTable.id, user.id));
+          console.log(`✓ User ${user.id} premium revoked (customerId: ${customerId}, status: ${(event.data.object as Stripe.Subscription).status})`);
+        } else {
+          console.warn(`Cancellation webhook: no user found with stripeCustomerId ${customerId}`);
         }
       }
     } catch (err) {

@@ -1,3 +1,4 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as WebBrowser from "expo-web-browser";
 import React, {
   createContext,
@@ -7,6 +8,8 @@ import React, {
   useState,
 } from "react";
 import { Platform } from "react-native";
+
+import { authToken } from "@/lib/authToken";
 
 export interface AuthUser {
   id: string;
@@ -32,6 +35,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 const domain = process.env.EXPO_PUBLIC_DOMAIN ?? "";
 const BASE = domain ? `https://${domain}` : "";
+const TOKEN_KEY = "soothe_auth_token";
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -55,8 +59,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  // On mount: restore any persisted token so every request is authenticated
+  // before the first fetchUser call — this covers cold starts and relaunches.
   useEffect(() => {
-    fetchUser();
+    const init = async () => {
+      try {
+        const stored = await AsyncStorage.getItem(TOKEN_KEY);
+        if (stored) {
+          authToken.set(stored);
+        }
+      } catch {
+        // AsyncStorage unavailable — proceed without stored token
+      }
+      await fetchUser();
+    };
+    init();
   }, [fetchUser]);
 
   const login = useCallback(async () => {
@@ -65,18 +82,48 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       window.location.href = loginUrl;
       return;
     }
+
     await WebBrowser.openBrowserAsync(loginUrl);
+
+    // The browser flow sets a session cookie in the iOS cookie store.
+    // Immediately capture the session ID as a Bearer token and persist it
+    // in AsyncStorage so future cold-starts work without any cookie.
+    try {
+      const res = await fetch(`${BASE}/api/auth/session-token`, {
+        credentials: "include",
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.token) {
+          authToken.set(data.token);
+          await AsyncStorage.setItem(TOKEN_KEY, data.token);
+        }
+      }
+    } catch {
+      // Token capture failed — fetchUser may still work via cookie this session
+    }
+
     await fetchUser();
   }, [fetchUser]);
 
   const logout = useCallback(async () => {
-    const logoutUrl = `${BASE}/api/logout`;
     if (Platform.OS === "web") {
-      window.location.href = logoutUrl;
+      window.location.href = `${BASE}/api/logout`;
       return;
     }
+
     try {
-      await fetch(logoutUrl, { credentials: "include" });
+      await fetch(`${BASE}/api/mobile-auth/logout`, {
+        method: "POST",
+        credentials: "include",
+      });
+    } catch {
+      // ignore network errors on logout
+    }
+
+    authToken.set(null);
+    try {
+      await AsyncStorage.removeItem(TOKEN_KEY);
     } catch {
       // ignore
     }

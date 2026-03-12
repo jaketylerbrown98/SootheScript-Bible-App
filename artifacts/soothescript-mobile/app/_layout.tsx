@@ -16,16 +16,25 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { AppProvider } from "@/context/AppContext";
 import { AuthProvider } from "@/context/AuthContext";
+import { authToken } from "@/lib/authToken";
 
 SplashScreen.preventAutoHideAsync();
 
-// Intercept relative fetch calls and prepend domain for native
+// Intercept fetch: prepend domain for relative URLs and inject Bearer token
 const domain = process.env.EXPO_PUBLIC_DOMAIN;
 if (domain) {
   const _originalFetch = global.fetch;
   global.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
     if (typeof input === "string" && input.startsWith("/")) {
       input = `https://${domain}${input}`;
+    }
+    const token = authToken.get();
+    if (token) {
+      const headers = new Headers((init?.headers) as HeadersInit | undefined);
+      if (!headers.has("authorization")) {
+        headers.set("authorization", `Bearer ${token}`);
+      }
+      init = { ...init, headers };
     }
     return _originalFetch(input, init);
   }) as typeof fetch;

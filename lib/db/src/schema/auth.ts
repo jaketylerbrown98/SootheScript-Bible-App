@@ -21,6 +21,7 @@ export const usersTable = pgTable("users", {
   profileImageUrl: varchar("profile_image_url"),
   isPremium: boolean("is_premium").notNull().default(false),
   subscriptionEndsAt: timestamp("subscription_ends_at", { withTimezone: true }),
+  stripeCustomerId: varchar("stripe_customer_id"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
 });
