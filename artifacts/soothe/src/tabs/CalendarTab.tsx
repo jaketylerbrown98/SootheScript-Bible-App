@@ -1,4 +1,5 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect, useRef, useCallback } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   format, startOfMonth, endOfMonth, eachDayOfInterval,
   isSameDay, addMonths, subMonths,
@@ -221,12 +222,69 @@ function JournalCalendar({ journalData }: { journalData: any }) {
 // ─── Bible Reading Sub-tab ───────────────────────────────────────────────────
 function BibleCalendar() {
   const today = new Date();
+  const queryClient = useQueryClient();
   const [currentMonth, setCurrentMonth] = useState(new Date(today.getFullYear(), today.getMonth(), 1));
+  const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [selectedReading, setSelectedReading] = useState<DailyReading | null>(null);
+  const [noteContent, setNoteContent] = useState("");
+  const [noteSaved, setNoteSaved] = useState(false);
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const days = eachDayOfInterval({ start: startOfMonth(currentMonth), end: endOfMonth(currentMonth) });
   const blanks = Array.from({ length: days[0].getDay() });
   const todayReading = useMemo(() => getReadingForDate(today), []);
+
+  const selectedDateStr = selectedDate ? format(selectedDate, "yyyy-MM-dd") : null;
+
+  const { data: noteData } = useQuery({
+    queryKey: ["bible-note", selectedDateStr],
+    queryFn: async () => {
+      const res = await fetch(`/api/bible-notes/${selectedDateStr}`, { credentials: "include" });
+      if (!res.ok) return { note: null };
+      return res.json();
+    },
+    enabled: !!selectedDateStr,
+  });
+
+  useEffect(() => {
+    setNoteContent(noteData?.note?.content ?? "");
+    setNoteSaved(false);
+  }, [noteData]);
+
+  const saveMutation = useMutation({
+    mutationFn: async (content: string) => {
+      await fetch("/api/bible-notes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ date: selectedDateStr, content }),
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["bible-note", selectedDateStr] });
+      setNoteSaved(true);
+      setTimeout(() => setNoteSaved(false), 2000);
+    },
+  });
+
+  const handleNoteChange = useCallback((value: string) => {
+    setNoteContent(value);
+    setNoteSaved(false);
+    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+    saveTimerRef.current = setTimeout(() => {
+      saveMutation.mutate(value);
+    }, 1200);
+  }, [saveMutation]);
+
+  const handleSelectDate = (date: Date, reading: DailyReading, isSelected: boolean) => {
+    if (isSelected) {
+      setSelectedDate(null);
+      setSelectedReading(null);
+    } else {
+      setSelectedDate(date);
+      setSelectedReading(reading);
+    }
+  };
 
   return (
     <div className="space-y-4">
@@ -254,7 +312,7 @@ function BibleCalendar() {
             return (
               <button
                 key={date.toISOString()}
-                onClick={() => setSelectedReading(isSelected ? null : reading)}
+                onClick={() => handleSelectDate(date, reading, isSelected)}
                 title={reading.label}
                 className={`relative h-10 flex flex-col items-center justify-center rounded-full text-sm transition-all hover:bg-secondary cursor-pointer
                   ${isSelected ? "bg-emerald-500 text-white font-bold" : "text-foreground"}
@@ -284,11 +342,11 @@ function BibleCalendar() {
                 <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Daily Bible Reading Tracker</p>
                 <p className="font-semibold text-foreground mt-0.5">Day {selectedReading.day} of 365</p>
               </div>
-              <button onClick={() => setSelectedReading(null)} className="p-1.5 rounded-full hover:bg-secondary mt-0.5">
+              <button onClick={() => { setSelectedDate(null); setSelectedReading(null); }} className="p-1.5 rounded-full hover:bg-secondary mt-0.5">
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="space-y-2">
+            <div className="space-y-2 mb-4">
               {selectedReading.passages.map((p, i) => (
                 <div key={i} className="flex items-center gap-3 bg-secondary/50 rounded-xl px-3 py-2">
                   <div className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
@@ -299,6 +357,28 @@ function BibleCalendar() {
                   </span>
                 </div>
               ))}
+            </div>
+
+            {/* Notes section */}
+            <div className="border-t border-border/50 pt-3">
+              <div className="flex items-center justify-between mb-2">
+                <p className="text-[10px] uppercase tracking-widest text-muted-foreground flex items-center gap-1.5">
+                  <BookOpen className="w-3 h-3" /> Notes
+                </p>
+                {noteSaved && (
+                  <span className="text-[10px] text-emerald-500 font-medium animate-in fade-in">Saved ✓</span>
+                )}
+                {saveMutation.isPending && (
+                  <span className="text-[10px] text-muted-foreground">Saving…</span>
+                )}
+              </div>
+              <textarea
+                value={noteContent}
+                onChange={(e) => handleNoteChange(e.target.value)}
+                placeholder="Jot down your thoughts on today's reading…"
+                rows={3}
+                className="w-full bg-secondary/40 rounded-xl px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground resize-none focus:outline-none focus:ring-2 focus:ring-emerald-500/30 transition-all"
+              />
             </div>
           </motion.div>
         )}

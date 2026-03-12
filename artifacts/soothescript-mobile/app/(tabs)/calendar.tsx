@@ -9,18 +9,21 @@ import {
   subMonths,
 } from "date-fns";
 import * as Linking from "expo-linking";
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useState, useEffect, useRef, useCallback } from "react";
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
   useColorScheme,
 } from "react-native";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   useGetJournalEntryByDate,
@@ -315,13 +318,70 @@ function BibleTab({
   theme: typeof Colors.light;
   insets: any;
 }) {
+  const queryClient = useQueryClient();
   const today = useMemo(() => new Date(), []);
   const [currentMonth, setCurrentMonth] = useState(new Date(today.getFullYear(), today.getMonth(), 1));
+  const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [selectedReading, setSelectedReading] = useState<DailyReading | null>(null);
+  const [noteContent, setNoteContent] = useState("");
+  const [noteSaved, setNoteSaved] = useState(false);
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const todayReading = useMemo(() => getReadingForDate(today), []);
   const days = eachDayOfInterval({ start: startOfMonth(currentMonth), end: endOfMonth(currentMonth) });
   const blanks = Array.from({ length: days[0].getDay() });
+
+  const selectedDateStr = selectedDate ? format(selectedDate, "yyyy-MM-dd") : null;
+
+  const { data: noteData } = useQuery({
+    queryKey: ["bible-note", selectedDateStr],
+    queryFn: async () => {
+      const res = await fetch(`/api/bible-notes/${selectedDateStr}`, { credentials: "include" });
+      if (!res.ok) return { note: null };
+      return res.json();
+    },
+    enabled: !!selectedDateStr,
+  });
+
+  useEffect(() => {
+    setNoteContent(noteData?.note?.content ?? "");
+    setNoteSaved(false);
+  }, [noteData]);
+
+  const saveMutation = useMutation({
+    mutationFn: async (content: string) => {
+      await fetch("/api/bible-notes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ date: selectedDateStr, content }),
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["bible-note", selectedDateStr] });
+      setNoteSaved(true);
+      setTimeout(() => setNoteSaved(false), 2000);
+    },
+  });
+
+  const handleNoteChange = useCallback((value: string) => {
+    setNoteContent(value);
+    setNoteSaved(false);
+    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+    saveTimerRef.current = setTimeout(() => {
+      saveMutation.mutate(value);
+    }, 1200);
+  }, [saveMutation]);
+
+  const handleSelectDate = (date: Date, reading: DailyReading, isSelected: boolean) => {
+    if (isSelected) {
+      setSelectedDate(null);
+      setSelectedReading(null);
+    } else {
+      setSelectedDate(date);
+      setSelectedReading(reading);
+    }
+  };
 
   return (
     <View style={{ gap: 16 }}>
@@ -358,7 +418,7 @@ function BibleTab({
             return (
               <Pressable
                 key={date.toISOString()}
-                onPress={() => setSelectedReading(isSelected ? null : reading)}
+                onPress={() => handleSelectDate(date, reading, isSelected)}
                 style={[
                   styles.dayCell,
                   isSelected && { backgroundColor: "#10b981", borderRadius: 20 },
@@ -390,38 +450,73 @@ function BibleTab({
         visible={!!selectedReading}
         transparent
         animationType="slide"
-        onRequestClose={() => setSelectedReading(null)}
+        onRequestClose={() => { setSelectedDate(null); setSelectedReading(null); }}
       >
-        <Pressable style={styles.modalOverlay} onPress={() => setSelectedReading(null)}>
-          <Pressable
-            style={[styles.modalSheet, { backgroundColor: theme.surface, paddingBottom: insets.bottom + 16 }]}
-            onPress={() => {}}
-          >
-            <View style={[styles.modalHandle, { backgroundColor: theme.border }]} />
-            <View style={styles.modalHeader}>
-              <View>
-                <Text style={[styles.modalTitle, { color: theme.text }]}>Day {selectedReading?.day} of 365</Text>
-                <Text style={[styles.modalSubtitle, { color: theme.textSecondary }]}>Daily Bible Reading Tracker</Text>
-              </View>
-              <Pressable onPress={() => setSelectedReading(null)}>
-                <Feather name="x" size={22} color={theme.textSecondary} />
-              </Pressable>
-            </View>
-            <View style={{ gap: 10 }}>
-              {selectedReading?.passages.map((p, i) => (
-                <View key={i} style={[styles.passageRow, { backgroundColor: theme.surfaceSecondary }]}>
-                  <View style={[styles.passageDot, { backgroundColor: "#10b981" }]} />
-                  <View>
-                    <Text style={[styles.passageBook, { color: theme.text }]}>{p.book}</Text>
-                    <Text style={[styles.passageChapters, { color: theme.textSecondary }]}>
-                      {p.chapters.includes("–") ? `Chapters ${p.chapters}` : `Chapter ${p.chapters}`}
-                    </Text>
-                  </View>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+          style={{ flex: 1 }}
+        >
+          <Pressable style={styles.modalOverlay} onPress={() => { setSelectedDate(null); setSelectedReading(null); }}>
+            <Pressable
+              style={[styles.modalSheet, { backgroundColor: theme.surface, paddingBottom: insets.bottom + 16 }]}
+              onPress={() => {}}
+            >
+              <View style={[styles.modalHandle, { backgroundColor: theme.border }]} />
+              <View style={styles.modalHeader}>
+                <View>
+                  <Text style={[styles.modalTitle, { color: theme.text }]}>Day {selectedReading?.day} of 365</Text>
+                  <Text style={[styles.modalSubtitle, { color: theme.textSecondary }]}>Daily Bible Reading Tracker</Text>
                 </View>
-              ))}
-            </View>
+                <Pressable onPress={() => { setSelectedDate(null); setSelectedReading(null); }}>
+                  <Feather name="x" size={22} color={theme.textSecondary} />
+                </Pressable>
+              </View>
+
+              {/* Passages */}
+              <View style={{ gap: 10, marginBottom: 20 }}>
+                {selectedReading?.passages.map((p, i) => (
+                  <View key={i} style={[styles.passageRow, { backgroundColor: theme.surfaceSecondary }]}>
+                    <View style={[styles.passageDot, { backgroundColor: "#10b981" }]} />
+                    <View>
+                      <Text style={[styles.passageBook, { color: theme.text }]}>{p.book}</Text>
+                      <Text style={[styles.passageChapters, { color: theme.textSecondary }]}>
+                        {p.chapters.includes("–") ? `Chapters ${p.chapters}` : `Chapter ${p.chapters}`}
+                      </Text>
+                    </View>
+                  </View>
+                ))}
+              </View>
+
+              {/* Notes section */}
+              <View style={[styles.notesDivider, { borderColor: theme.cardBorder }]} />
+              <View style={styles.notesHeader}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                  <Feather name="edit-3" size={12} color={theme.textSecondary} />
+                  <Text style={[styles.notesLabel, { color: theme.textSecondary }]}>NOTES</Text>
+                </View>
+                {noteSaved && (
+                  <Text style={styles.notesSaved}>Saved ✓</Text>
+                )}
+                {saveMutation.isPending && (
+                  <Text style={[styles.notesSaving, { color: theme.textSecondary }]}>Saving…</Text>
+                )}
+              </View>
+              <TextInput
+                value={noteContent}
+                onChangeText={handleNoteChange}
+                placeholder="Jot down your thoughts on this passage…"
+                placeholderTextColor={theme.textSecondary}
+                multiline
+                numberOfLines={4}
+                style={[
+                  styles.notesInput,
+                  { backgroundColor: theme.surfaceSecondary, color: theme.text, borderColor: theme.cardBorder },
+                ]}
+                textAlignVertical="top"
+              />
+            </Pressable>
           </Pressable>
-        </Pressable>
+        </KeyboardAvoidingView>
       </Modal>
     </View>
   );
@@ -622,6 +717,12 @@ const styles = StyleSheet.create({
   premiumGateDesc: { fontFamily: "Inter_400Regular", fontSize: 14, textAlign: "center", lineHeight: 20 },
   premiumGateBtn: { paddingHorizontal: 32, paddingVertical: 14, borderRadius: 16, marginTop: 4 },
   premiumGateBtnText: { fontFamily: "Inter_700Bold", fontSize: 15, color: "#fff" },
+  notesDivider: { borderTopWidth: 1, marginBottom: 14 },
+  notesHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 10 },
+  notesLabel: { fontFamily: "Inter_700Bold", fontSize: 10, letterSpacing: 1.5, textTransform: "uppercase" },
+  notesSaved: { fontFamily: "Inter_600SemiBold", fontSize: 11, color: "#10b981" },
+  notesSaving: { fontFamily: "Inter_400Regular", fontSize: 11 },
+  notesInput: { borderRadius: 14, borderWidth: 1, padding: 12, fontFamily: "Inter_400Regular", fontSize: 14, lineHeight: 21, minHeight: 100 },
   modalOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "flex-end" },
   modalSheet: { borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20 },
   modalHandle: { width: 36, height: 4, borderRadius: 2, alignSelf: "center", marginBottom: 16 },

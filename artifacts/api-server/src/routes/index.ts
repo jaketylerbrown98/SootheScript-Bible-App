@@ -9,6 +9,7 @@ import notificationsRouter from "./notifications";
 import userRouter from "./user";
 import journalRouter from "./journal";
 import streakRouter from "./streak";
+import bibleNotesRouter from "./bibleNotes";
 
 const router: IRouter = Router();
 
@@ -22,5 +23,6 @@ router.use(notificationsRouter);
 router.use(userRouter);
 router.use(journalRouter);
 router.use(streakRouter);
+router.use(bibleNotesRouter);
 
 export default router;
