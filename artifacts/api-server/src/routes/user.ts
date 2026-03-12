@@ -24,7 +24,7 @@ router.get("/user/premium", async (req, res): Promise<void> => {
   res.json(GetUserPremiumStatusResponse.parse({
     isPremium: user.isPremium,
     userId: user.id,
-    subscriptionEndsAt: user.subscriptionEndsAt?.toISOString() ?? null,
+    subscriptionEndsAt: user.subscriptionEndsAt ?? null,
   }));
 });
 
